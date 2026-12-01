@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.env
+
+# Node / Angular
+node_modules/
+dist/
+.angular/
+
+# Varios
+.DS_Store
+*.log
+media/
+.omc
+.obsidian/workspace.json
+.omc/

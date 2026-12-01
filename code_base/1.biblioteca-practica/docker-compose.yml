@@ -1,0 +1,53 @@
+# biblioteca/docker-compose.yml
+name: biblioteca-dev # nombre del proyecto: el mismo para VS Code (el contenedor de desarrollo) y para tus `docker compose …`
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: biblioteca
+      POSTGRES_USER: biblioteca
+      POSTGRES_PASSWORD: biblioteca
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U biblioteca"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  rabbitmq:
+    image: rabbitmq:4.2-management-alpine
+    ports:
+      - "5672:5672"     # AMQP (Celery)
+      - "15672:15672"   # panel web: http://localhost:15672 (guest/guest)
+    environment:
+      RABBITMQ_NODENAME: rabbit@localhost   # fijo: las colas se guardan con el nombre del nodo, y el que trae por
+                                            # defecto cambia cada vez que se recrea el container
+
+  s3:
+    image: rustfs/rustfs:1.0.0      # almacenamiento compatible con S3 (módulo 20)
+    environment:
+      RUSTFS_ACCESS_KEY: rustfs
+      RUSTFS_SECRET_KEY: rustfs12345
+      RUSTFS_CONSOLE_ENABLE: "true"
+    ports:
+      - "9000:9000"     # API S3
+      - "9001:9001"     # consola web: http://localhost:9001/rustfs/console/
+    volumes:
+      - s3data:/data
+
+  mailpit:
+    image: axllent/mailpit          # servidor de correo de pruebas (módulo 22)
+    ports:
+      - "1025:1025"     # SMTP
+      - "8025:8025"     # bandeja web: http://localhost:8025
+
+volumes:
+  pgdata:
+  s3data:

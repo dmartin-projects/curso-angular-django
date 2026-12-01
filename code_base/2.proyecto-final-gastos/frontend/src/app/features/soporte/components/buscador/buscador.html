@@ -1,0 +1,11 @@
+<mat-form-field class="w-full max-w-md" subscriptSizing="dynamic">
+  <mat-icon matPrefix>search</mat-icon>
+  <input
+    #campoBusqueda
+    matInput
+    type="search"
+    [placeholder]="placeholder()"
+    [attr.aria-label]="placeholder()"
+    (input)="texto.next(campoBusqueda.value)"
+  />
+</mat-form-field>

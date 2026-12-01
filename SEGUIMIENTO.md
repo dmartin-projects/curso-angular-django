@@ -1,0 +1,440 @@
+# Seguimiento del curso
+
+Marca cada módulo cuando lo termines: cambia `[ ]` por `[x]` (en VS Code u Obsidian también puedes hacer clic en la casilla de la vista previa).
+
+- **Teoría**: has leído el módulo y hecho sus laboratorios ("Pruébalo").
+- **Ejercicios**: has resuelto sus ejercicios y comparado con la solución.
+
+Cuando se añada contenido nuevo al curso aparecerá aquí con 🆕 y sus casillas vacías; lo que ya hayas marcado no se toca.
+
+## Parte 0 · Preparación
+
+- [ ] **00 · Entorno de trabajo** — `00-preparacion/00-entorno.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+  - [ ] 🆕 El contenedor de desarrollo: Docker Desktop, VS Code y Dev Containers, sin `brew install` (§0 y §3)
+- [ ] **01 · Python que usa Django por dentro** — `00-preparacion/01-python-para-django.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **02 · JavaScript y TypeScript para Angular** — `00-preparacion/02-typescript-para-angular.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+
+## Parte 1 · Django
+
+- [ ] **01 · Arquitectura de Django y ciclo de una request** — `01-django/01-arquitectura.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **02 · URLs** — `01-django/02-urls.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **03 · Function-based views (FBV)** — `01-django/03-fbv.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **04 · Class-based views (CBV)** — `01-django/04-cbv.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **05 · Forms y validación** — `01-django/05-formularios.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **06 · Modelado con el ORM (data modeling)** — `01-django/06-orm-modelado.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **07 · Queries con el ORM** — `01-django/07-orm-consultas.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **08 · Managers, QuerySets y lookups propios** — `01-django/08-managers.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **09 · Performance e integridad del ORM** — `01-django/09-orm-rendimiento.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **10 · Migrations** — `01-django/10-migraciones.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **11 · PostgreSQL desde Django** — `01-django/11-postgresql.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **12 · Usuarios y authentication** — `01-django/12-autenticacion.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **13 · Sessions y cookies** — `01-django/13-sesiones.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **14 · Authorization: permissions, groups y object-level permissions** — `01-django/14-autorizacion.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+  - [ ] 🆕 Login obligatorio por defecto: `LoginRequiredMiddleware`, 401 en JSON y `@login_not_required`
+- [ ] **15 · Signals** — `01-django/15-signals.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **16 · Middleware y context processors** — `01-django/16-middleware.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **17 · contenttypes y generic relations** — `01-django/17-contenttypes.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **18 · Django Admin a fondo** — `01-django/18-admin.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **19 · Management commands** — `01-django/19-comandos.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **20 · Archivos y storages** — `01-django/20-archivos.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **21 · Templates para emails y PDFs** — `01-django/21-plantillas-email-pdf.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **22 · Email** — `01-django/22-email.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **23 · Cache** — `01-django/23-cache.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **24 · Asíncrono y ASGI** — `01-django/24-async.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **25 · Channels y WebSockets** — `01-django/25-channels.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **26 · Background tasks: `django.tasks` y Celery + RabbitMQ** — `01-django/26-tareas.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **27 · Consumir APIs externas** — `01-django/27-apis-externas.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+  - [ ] 🆕 Bulkhead: un compartimento por servicio externo (§4b)
+- [ ] **28 · Internacionalización (i18n), localización (l10n) y time zones** — `01-django/28-i18n.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+  - [ ] 🆕 `verbose_name` y `Meta.permissions` traducibles: el nombre del permiso vive en la BD
+- [ ] **29 · Seguridad** — `01-django/29-seguridad.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+  - [ ] 🆕 Bloqueo por intentos fallidos de login con django-axes: por usuario e IP, también detrás del proxy (§8)
+  - [ ] 🆕 Un check propio del checks framework: las views públicas, declaradas (§12)
+- [ ] **30 · Logging, observability y debugging** — `01-django/30-logging.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+  - [ ] 🆕 Las sondas de salud fuera del access log y el contexto dentro de un `StreamingHttpResponse` (§4 y §7)
+- [ ] **31 · Testing en Django** — `01-django/31-testing.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+
+## Parte 2 · Django REST Framework
+
+- [ ] **32 · Fundamentos de Django REST Framework** — `02-drf/32-fundamentos.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+  - [ ] 🆕 Versionado de la API con deprecación: v1 y v2 a la vez (§10)
+- [ ] **33 · Serializers** — `02-drf/33-serializers.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+  - [ ] 🆕 Escrituras en bloque: `many=True` y un `ListSerializer` propio (§11b)
+- [ ] **34 · Views de DRF: generic views, mixins, ViewSets y routers** — `02-drf/34-vistas.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **35 · Authentication en la API** — `02-drf/35-autenticacion.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+  - [ ] 🆕 El login de la API también se bloquea: la view responde el bloqueo y avisa con `user_logged_in`
+- [ ] **36 · Permissions y throttling** — `02-drf/36-permisos.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+  - [ ] 🆕 Cabeceras `RateLimit`: avisar antes del 429
+- [ ] **37 · Filtering, search, ordering y pagination** — `02-drf/37-filtros-paginacion.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **38 · Archivos, errores y documentación de la API** — `02-drf/38-archivos-errores-docs.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+  - [ ] 🆕 La v2 de libros y su ciclo de vida: Deprecation, Sunset y 410 (§12)
+- [ ] **39 · Performance y testing de la API** — `02-drf/39-rendimiento-testing.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+  - [ ] 🆕 Escrituras seguras: Idempotency-Key en los POST e If-Match/412 en las ediciones simultáneas (Parte C)
+  - [ ] 🆕 *Transactions* de la API en una tabla, *query params* con un serializer y `Cache-Control` (§4 y §5)
+  - [ ] 🆕 El contrato comprobado por la máquina: schemathesis (§10b)
+
+## Parte 3 · Angular
+
+- [ ] **40 · Proyecto y components** — `03-angular/40-componentes.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+  - [ ] 🆕 Si alguien propone *micro-frontends*: las formas de federar y lo que pregunta un entrevistador (§2)
+- [ ] **41 · Signals** — `03-angular/41-signals.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **42 · Comunicación entre components y content projection** — `03-angular/42-comunicacion.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **43 · Directives** — `03-angular/43-directivas.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **44 · Pipes** — `03-angular/44-pipes.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+  - [ ] 🆕 `provideLocaleEs()` definitivo y pipes que siguen `LOCALE_ID` (§2 y §4)
+- [ ] **45 · Dependency injection** — `03-angular/45-di.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **46 · RxJS a fondo** — `03-angular/46-rxjs.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **47 · Signals y RxJS juntos: `toSignal`, `toObservable` y `resource`** — `03-angular/47-signals-rxjs.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **48 · Memory leaks: cómo se producen y cómo evitarlas** — `03-angular/48-fugas-memoria.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **49 · Change detection: zoneless y OnPush** — `03-angular/49-deteccion-cambios.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **50 · Router** — `03-angular/50-router.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+  - [ ] 🆕 El chunk que ya no existe tras un despliegue: recargar una vez (§11)
+- [ ] **51 · HTTP: `HttpClient`, interceptors y `httpResource`** — `03-angular/51-http.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+  - [ ] 🆕 ErrorHandler global: aviso con referencia, informe a Django y a Sentry (§13); Idempotency-Key e If-Match desde Angular
+  - [ ] 🆕 Lo que llega, comprobado: Zod Mini (§3b)
+- [ ] **52 · Cache en Angular** — `03-angular/52-cache.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **53 · Formularios (forms)** — `03-angular/53-formularios.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+  - [ ] 🆕 El formulario ante un 412: «Cargar la versión actual»
+- [ ] **54 · Gestión de estado (state management)** — `03-angular/54-estado.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **55 · Angular CDK y Angular Material** — `03-angular/55-cdk-material.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **56 · Estilos: Tailwind, component styles y diseño responsive** — `03-angular/56-estilos.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **57 · Rendimiento (performance)** — `03-angular/57-rendimiento.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+  - [ ] 🆕 Las métricas de los usuarios reales: `web-vitals` y `sendBeacon` (§1)
+- [ ] **58 · SSR, SSG e hydration** — `03-angular/58-ssr.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **59 · Animaciones (animations), accesibilidad (a11y) e internacionalización (i18n)** — `03-angular/59-animaciones-a11y-i18n.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **60 · Seguridad (security) en el frontend** — `03-angular/60-seguridad.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **61 · PWA y librerías de terceros (third-party libraries)** — `03-angular/61-pwa-librerias.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **62 · Testing en Angular** — `03-angular/62-testing.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **63 · Monorepo y librerías propias (libraries)** — `03-angular/63-librerias.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+
+## Parte 4 · Infraestructura
+
+- [ ] **64 · Docker para Django + Angular** — `04-infra/64-docker.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+  - [ ] 🆕 El contenedor de desarrollo, por dentro: misma base que producción, los tres archivos, socat y la network (§5)
+- [ ] **65 · Reverse proxy: nginx y Caddy** — `04-infra/65-nginx.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **66 · Continuous Integration y Continuous Deployment (CI/CD) con GitHub Actions** — `04-infra/66-ci-cd.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **67 · Puesta en producción: lista de comprobación (deployment checklist) completa** — `04-infra/67-despliegue.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **68 · Producción en AWS con el plan gratuito: una EC2 con Docker Compose** — `04-infra/68-produccion-gratis.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+
+## Parte 5 · Proyecto final: Gastos
+
+- [ ] **70 · Proyecto final: visión y arquitectura** — `05-proyecto/70-vision.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **71 · Proyecto: backend base** — `05-proyecto/71-backend-base.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+  - [ ] 🆕 django-axes en el login y `POST /errores-cliente/`
+- [ ] **72 · Proyecto: modelo de datos (data model)** — `05-proyecto/72-modelo.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **73 · Proyecto: la API** — `05-proyecto/73-api.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+  - [ ] 🆕 Movimientos: Idempotency-Key en el alta e If-Match al editar (también la categoría en línea)
+- [ ] **74 · Proyecto: tickets con OCR + IA** — `05-proyecto/74-tickets-ia.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **75 · Proyecto: importar extractos bancarios** — `05-proyecto/75-extractos.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **76 · Proyecto: real-time, notificaciones y alertas de presupuesto** — `05-proyecto/76-tiempo-real.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **77 · Proyecto: el dashboard (aggregations y cache)** — `05-proyecto/77-dashboard.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **78 · Proyecto: informes mensuales en PDF, emails y periodic tasks** — `05-proyecto/78-informes.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **79 · Proyecto: el backoffice de soporte, dentro de la app** — `05-proyecto/79-backoffice.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **80 · Proyecto: el frontend (I) — base, session, hogares y movimientos** — `05-proyecto/80-frontend-base.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+  - [ ] 🆕 El frontend con Idempotency-Key, If-Match y 412; ErrorHandler y chunks tras un despliegue
+- [ ] **81 · Proyecto: el frontend (II) — real-time, tickets, importaciones, dashboard, soporte y PWA** — `05-proyecto/81-frontend-completo.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **82 · Proyecto: testing — pytest, Vitest y Playwright end-to-end** — `05-proyecto/82-testing.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **83 · Proyecto: a producción en AWS** — `05-proyecto/83-produccion.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+
+## Parte 6 · Ampliaciones
+
+- [ ] **84 · Ampliación: OpenTelemetry y Grafana** — `06-ampliaciones/84-opentelemetry.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **85 · Ampliación: Kafka y un microservice de estadísticas con FastAPI** — `06-ampliaciones/85-kafka-fastapi.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **87 · Ampliación: arquitectura hexagonal (I): las convenciones y la app de finanzas** — `06-ampliaciones/87-arquitectura-hexagonal.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+  - [ ] 🆕 El If-Match del módulo 39, repartido por capas (use case, repositorio, adapter)
+- [ ] 🆕 **88a · Ampliación: arquitectura hexagonal (II·a): las decisiones, `core` y lo que ofrece finanzas** — `06-ampliaciones/88a-hexagonal-decisiones-core-finanzas.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] 🆕 **88b · Ampliación: arquitectura hexagonal (II·b): hogares, usuarios, tickets e importaciones** — `06-ampliaciones/88b-hexagonal-hogares-usuarios-tickets-importaciones.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] 🆕 **88c · Ampliación: arquitectura hexagonal (II·c): eventos, informes, notificaciones, backoffice, la alarma, import-linter y los tests** — `06-ampliaciones/88c-hexagonal-eventos-informes-notificaciones-backoffice.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **86 · Ampliación: despliegue profesional (Vercel, staging y producción, Terraform y secretos)** — `06-ampliaciones/86-despliegue-profesional.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] 🆕 **86b · Ampliación: los tickets, leídos en una Lambda detrás de SQS** — `06-ampliaciones/86b-tickets-lambda.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] 🆕 **86c · Ampliación: el monitor de costes** — `06-ampliaciones/86c-monitor-costes.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **89 · Ampliación: arquitectura hexagonal (III): el microservicio de estadísticas (FastAPI)** — `06-ampliaciones/89-hexagonal-microservicio-fastapi.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **90 · Ampliación: OAuth 2.0/2.1 y OpenID Connect a fondo: Gastos como authorization server** — `06-ampliaciones/90-oauth2-oidc.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **91 · Ampliación: social login con Google, GitHub y Apple: Gastos como cliente OpenID Connect** — `06-ampliaciones/91-social-login.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] 🆕 **92a · Ampliación: MFA y login moderno (a): los factores, las decisiones, el dominio y la aplicación** — `06-ampliaciones/92a-mfa-conceptos-dominio-aplicacion.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] 🆕 **92b · Ampliación: MFA y login moderno (b): los adapters, la API y el authorization server** — `06-ampliaciones/92b-mfa-adapters-api-authorization-server.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] 🆕 **92c · Ampliación: MFA y login moderno (c): Angular, los tests, Playwright, el despliegue y el cierre de la serie** — `06-ampliaciones/92c-mfa-angular-tests-despliegue.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+
+## Parte 7 · Agentes de IA
+
+- [ ] **93 · LLMs para developers: el port `ILLM`, Groq y un fake para los tests** — `07-agentes/93-llms-para-developers.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **94 · El agent loop: tool calling escrito a mano, con sus guardas** — `07-agentes/94-agent-loop.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+  - [ ] 🆕 ¿Agente o *workflow*? Los cinco patrones, con su sitio en Gastos (§0)
+- [ ] **95 · Diseño de tools: una API pública cuyo cliente es un LLM** — `07-agentes/95-diseno-de-tools.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **96 · Prompt y context engineering: lo que lee el modelo, escrito como código** — `07-agentes/96-prompt-y-context-engineering.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **97 · El servicio y el chat: conversaciones, streaming y acciones confirmadas** — `07-agentes/97-el-servicio-y-el-chat.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **98 · Medir el asistente: trazas, métricas, coste y cuotas** — `07-agentes/98-medir-el-asistente.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **99 · Contexto largo y memoria: placeholders, compactación, caché y recuerdos** — `07-agentes/99-contexto-largo-y-memoria.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **100 · RAG: la ayuda de la app** — `07-agentes/100-rag-la-ayuda-de-la-app.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] 🆕 **100b · RAG sobre los documentos del hogar: formatos, permisos, citas e índice incremental** — `07-agentes/100b-rag-documentos-del-hogar.md`
+  - [ ] 🆕 Teoría
+  - [ ] 🆕 Ejercicios
+- [ ] **101 · Tools o text-to-SQL: el modelo escribe la consulta** — `07-agentes/101-tools-o-text-to-sql.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **102 · Seguridad del asistente: prompt injection y las barreras que no dependen del modelo** — `07-agentes/102-seguridad-del-asistente.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **103 · Evals: medir si el asistente acierta** — `07-agentes/103-evals.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+  - [ ] 🆕 Los fallos de un agente, con nombre (§0) y las valoraciones 👍/👎: del 👎 al golden set (§9)
+- [ ] **104 · MCP: las tools de Gastos para cualquier agente, y las de otros para el nuestro** — `07-agentes/104-mcp.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+  - [ ] 🆕 MCP frente a A2A (§1), el contrato público del servidor (§3.1) y un catálogo que crece (§6.6)
+- [ ] **105 · Subagentes, Celery y memoria a largo plazo** — `07-agentes/105-subagentes-celery-y-memoria.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **106 · (Opcional) Claude: otro proveedor detrás del mismo port** — `07-agentes/106-claude.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] **107 · Producción y cierre: el asistente encendido, medido y con fecha de caducidad** — `07-agentes/107-produccion-y-cierre.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+
+## Parte 8 · Diseño
+
+- [ ] 🆕 **108 · Diseño, responsive y gráficos: Gastos con cara nueva** — `08-diseno/108-diseno-responsive-y-graficos.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+
+## Parte 9 · Microservicios
+
+- [ ] 🆕 **118 · Microservicios (I): extraer un servicio, el maquetador, por gRPC** — `09-microservicios/118-extraer-un-servicio-maquetador-grpc.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] 🆕 **119 · Microservicios (II): identidad de servicio con OAuth 2.0 (client credentials, JWT y private_key_jwt) y REST entre servicios** — `09-microservicios/119-identidad-de-servicio-oauth-client-credentials.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] 🆕 **120 · Microservicios (III): mTLS con una CA interna, y un secreto por servicio** — `09-microservicios/120-mtls-ca-interna-y-secretos-por-servicio.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] 🆕 **121 · Microservicios (IV): Kafka con identidad: SASL/SCRAM, TLS y ACLs** — `09-microservicios/121-kafka-con-sasl-scram-tls-y-acls.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] 🆕 **122 · Microservicios (V): comandos por RabbitMQ entre servicios** — `09-microservicios/122-comandos-por-rabbitmq-entre-servicios.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] 🆕 **123 · Microservicios (VI): en nombre de una persona, token exchange (RFC 8693)** — `09-microservicios/123-token-exchange-en-nombre-de-una-persona.md`
+  - [ ] Teoría
+  - [ ] Ejercicios
+- [ ] 🆕 **124 · Microservicios (VII): observabilidad, E2E y producción entre servicios** — `09-microservicios/124-observabilidad-e2e-y-produccion-entre-servicios.md`
+  - [ ] Teoría
+  - [ ] Ejercicios

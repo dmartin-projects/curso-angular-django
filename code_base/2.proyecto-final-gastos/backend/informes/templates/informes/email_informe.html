@@ -1,0 +1,31 @@
+{% load i18n %}{% get_current_language as idioma %}<!doctype html>
+<html lang="{{ idioma }}">
+<body style="margin:0; padding:0; background:#f4f6f8; font-family: Arial, Helvetica, sans-serif; color:#222;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6f8;">
+    <tr><td align="center" style="padding:24px 12px;">
+      <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px; width:100%; background:#ffffff; border-radius:8px;">
+        <tr><td style="padding:24px;">
+          <p style="margin:0 0 12px; font-size:16px;">{% blocktranslate with nombre=usuario.nombre %}Hola, {{ nombre }}:{% endblocktranslate %}</p>
+          <p style="margin:0 0 20px; font-size:14px;">{% blocktranslate with mes=informe.mes|date:"F Y" hogar=informe.hogar.nombre %}Te adjuntamos el informe de {{ mes }} de «{{ hogar }}».{% endblocktranslate %}</p>
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+            <tr>
+              <td style="padding:12px; background:#fdecea; font-size:13px;">{% translate "Gastos" %}<br><strong style="font-size:20px;">{{ resumen.gastos|floatformat:"2g" }} €</strong></td>
+              <td style="padding:12px; background:#e8f5e9; font-size:13px;">{% translate "Ingresos" %}<br><strong style="font-size:20px;">{{ resumen.ingresos|floatformat:"2g" }} €</strong></td>
+            </tr>
+          </table>
+          {% if resumen.por_categoria %}
+            <p style="margin:20px 0 8px; font-size:14px; font-weight:bold;">{% translate "Donde más has gastado" %}</p>
+            <table role="presentation" width="100%" cellpadding="6" cellspacing="0" style="font-size:13px;">
+              {% for c in resumen.por_categoria|slice:":3" %}
+                <tr><td style="border-bottom:1px solid #eee;"><span style="display:inline-block; width:10px; height:10px; background:{{ c.color }};"></span> {{ c.nombre }}</td>
+                    <td align="right" style="border-bottom:1px solid #eee;">{{ c.total|floatformat:"2g" }} €</td></tr>
+              {% endfor %}
+            </table>
+          {% endif %}
+          <p style="margin:24px 0 0;"><a href="{{ frontend_url }}{{ enlace }}" style="background:#1565c0; color:#ffffff; padding:10px 16px; border-radius:4px; text-decoration:none; font-size:14px;">{% translate "Ver en la app" %}</a></p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>

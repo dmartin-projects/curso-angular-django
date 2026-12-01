@@ -1,0 +1,41 @@
+# .devcontainer/compose.yaml — se suma a ../docker-compose.yml y añade `dev`, el contenedor donde trabajas. Los
+# servicios de docker-compose.yml no se tocan: siguen igual, con sus puertos en tu Mac, y los `docker compose …` de
+# los docs (desde esta carpeta, en la terminal del Mac) actúan sobre ellos como siempre. Dentro de `dev`,
+# localhost:5432, :6379… llegan a db, redis… (los reenvía socat): la misma configuración de Django y de Angular que
+# en los docs y en backend/.env.example
+services:
+  dev:
+    build:
+      context: .devcontainer # las rutas, desde la carpeta del primer archivo (la raíz), no desde esta
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000" # Django (runserver / uvicorn)
+      - "4200:4200" # Angular (ng serve)
+      - "4201:4201" # la segunda app del workspace (módulo 63)
+      - "4873:4873" # Verdaccio, el registro npm privado (módulo 63)
+    environment:
+      # puerto en localhost → servicio:puerto
+      REENVIOS: >-
+        5432:db:5432 6379:redis:6379 5672:rabbitmq:5672 15672:rabbitmq:15672 9000:s3:9000 9001:s3:9001
+        1025:mailpit:1025 8025:mailpit:8025
+    command: ["reenviar-puertos"] # los reenvíos y a esperar: runserver, ng serve… los lanzas tú en la terminal
+    init: true
+    volumes:
+      - .:/workspace:cached # la carpeta de la biblioteca: backend/, frontend/, gastos-ws/ y consumidor/
+      - venv-backend:/workspace/backend/.venv # encima del .venv de tu Mac: cada uno el suyo
+      - node-frontend:/workspace/frontend/node_modules
+      - node-gastos-ws:/workspace/gastos-ws/node_modules
+      - node-consumidor:/workspace/consumidor/node_modules
+      - uvcache:/home/dev/.cache/uv
+      - ${HOME}/cursos/labs:/home/dev/cursos/labs # los labs de los módulos: ~/cursos/labs, dentro y fuera
+      - claude:/home/dev/.claude # la sesión de Claude Code dentro del contenedor (no se pierde al reconstruirlo)
+    depends_on:
+      db: { condition: service_healthy }
+
+volumes:
+  venv-backend:
+  node-frontend:
+  node-gastos-ws:
+  node-consumidor:
+  uvcache:
+  claude:

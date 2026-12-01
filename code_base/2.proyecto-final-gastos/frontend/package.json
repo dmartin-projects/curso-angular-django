@@ -1,0 +1,58 @@
+{
+  "name": "gastos",
+  "version": "0.0.0",
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve",
+    "build": "ng build",
+    "watch": "ng build --watch --configuration development",
+    "test": "ng test",
+    "lint": "ng lint",
+    "api:tipos": "openapi-typescript ../backend/schema.yml -o src/app/core/api/esquema.ts"
+  },
+  "private": true,
+  "packageManager": "npm@10.9.4",
+  "dependencies": {
+    "@angular/cdk": "^22.2.3",
+    "@angular/common": "^22.2.0",
+    "@angular/compiler": "^22.2.0",
+    "@angular/core": "^22.2.0",
+    "@angular/forms": "^22.2.0",
+    "@angular/material": "^22.2.3",
+    "@angular/platform-browser": "^22.2.0",
+    "@angular/router": "^22.2.0",
+    "@angular/service-worker": "^22.2.0",
+    "@fontsource/roboto": "^5.3.0",
+    "@ngrx/operators": "^22.0.1",
+    "@ngrx/signals": "^22.0.1",
+    "@tanstack/angular-query-experimental": "^5.104.4",
+    "chart.js": "^4.5.1",
+    "material-symbols": "^0.48.0",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.2.3",
+    "@angular/cli": "^22.2.3",
+    "@angular/compiler-cli": "^22.2.0",
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.64.1",
+    "@tailwindcss/postcss": "^4.1.12",
+    "angular-eslint": "22.6.0",
+    "eslint": "^10.12.0",
+    "eslint-plugin-boundaries": "^7.4.0",
+    "jsdom": "^30.0.0",
+    "openapi-typescript": "7.13.0",
+    "postcss": "^8.5.3",
+    "prettier": "^3.8.1",
+    "tailwindcss": "^4.1.12",
+    "typescript": "~6.0.2",
+    "typescript-eslint": "8.71.0",
+    "vitest": "^5.0.0"
+  },
+  "overrides": {
+    "openapi-typescript": {
+      "typescript": "$typescript"
+    }
+  }
+}

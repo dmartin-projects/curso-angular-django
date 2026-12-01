@@ -1,0 +1,15 @@
+[submodule "code_base/1.biblioteca-practica/backend"]
+	path = code_base/1.biblioteca-practica/backend
+	url = https://github.com/dmartin-projects/curso-ad-biblioteca-backend.git
+[submodule "code_base/1.biblioteca-practica/frontend"]
+	path = code_base/1.biblioteca-practica/frontend
+	url = https://github.com/dmartin-projects/curso-ad-biblioteca-frontend.git
+[submodule "code_base/1.biblioteca-practica/gastos-ws"]
+	path = code_base/1.biblioteca-practica/gastos-ws
+	url = https://github.com/dmartin-projects/curso-ad-gastos-ws.git
+[submodule "code_base/3.proyecto-final-gastos-soluciones-ejercicios"]
+	path = code_base/3.proyecto-final-gastos-soluciones-ejercicios
+	url = https://github.com/dmartin-projects/curso-ad-gastos-soluciones.git
+[submodule "code_base/4.proyecto-final-ampliado"]
+	path = code_base/4.proyecto-final-ampliado
+	url = https://github.com/dmartin-projects/curso-ad-proyecto-final-ampliado.git

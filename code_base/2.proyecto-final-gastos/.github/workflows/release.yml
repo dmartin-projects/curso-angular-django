@@ -1,0 +1,92 @@
+# .github/workflows/release.yml — imágenes a GHCR y despliegue en la VM (módulos 66 y 83)
+name: Release
+
+on:
+  push:
+    tags: ["v*"]                    # git tag v1.0.0 && git push --tags
+  workflow_dispatch:
+
+permissions:
+  contents: read # cada job pide lo suyo: solo `imagenes` publica en GHCR
+
+jobs:
+  ci: # la suite entera, sobre ESTE commit: una tag no publica ni despliega lo que no pasa los tests
+    uses: ./.github/workflows/ci.yml
+
+  imagenes:
+    needs: ci
+    permissions:
+      contents: read
+      packages: write # el único job que lo necesita: el que despliega no puede publicar imágenes
+    strategy:
+      matrix:
+        include:
+          - nombre: backend
+            contexto: backend
+            dockerfile: backend/Dockerfile
+          - nombre: proxy
+            contexto: .
+            dockerfile: infra/proxy.Dockerfile
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/gastos-${{ matrix.nombre }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=sha,prefix=sha-
+            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }} # no desde un workflow_dispatch en otra rama
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.contexto }}
+          file: ${{ matrix.dockerfile }}
+          platforms: linux/amd64 # la EC2 (c7i-flex, módulo 68) es x86_64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.nombre }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.nombre }}
+
+  desplegar:
+    needs: imagenes
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    environment: produccion
+    concurrency: produccion           # nunca dos despliegues a la vez
+    steps:
+      - uses: actions/checkout@v4
+      # ssh y tar del runner, sin actions de terceros: una action fijada por etiqueta (@v1) puede cambiar sin que
+      # cambie la etiqueta, y recibiría la clave SSH de producción
+      - name: Preparar SSH
+        env:
+          SSH_KEY: ${{ secrets.SERVIDOR_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.SERVIDOR_KNOWN_HOSTS }} # la huella de la VM: sin ella, ssh confiaría en quien conteste
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/despliegue && chmod 600 ~/.ssh/despliegue
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Copiar compose e infra
+        env:
+          SERVIDOR: ${{ secrets.SERVIDOR_USUARIO }}@${{ secrets.SERVIDOR_HOST }}
+        run: |
+          tar -cf - compose.prod.yaml infra/desplegar.sh infra/backup.sh \
+            | ssh -i ~/.ssh/despliegue -o StrictHostKeyChecking=yes "$SERVIDOR" "tar -xf - -C /opt/gastos"
+      - name: Desplegar
+        env:
+          SERVIDOR: ${{ secrets.SERVIDOR_USUARIO }}@${{ secrets.SERVIDOR_HOST }}
+          VERSION: ${{ github.ref_name }} # como variable: dentro del texto del script, una tag v1$(…) se ejecutaría
+        run: |
+          # La orden remota es TEXTO que interpreta el shell del servidor: solo una versión con el formato esperado
+          [[ $VERSION =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Versión no válida: $VERSION"; exit 1; }
+          ssh -i ~/.ssh/despliegue -o StrictHostKeyChecking=yes "$SERVIDOR" "cd /opt/gastos && VERSION=$VERSION ./infra/desplegar.sh"
+      - name: Borrar la clave del runner
+        if: always()
+        run: rm -f ~/.ssh/despliegue

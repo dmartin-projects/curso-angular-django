@@ -1,0 +1,46 @@
+# compose.yaml — infraestructura de DESARROLLO (módulos 64 y 71). Django, Celery y Angular corren en el contenedor de
+# desarrollo (.devcontainer/, módulo 00), que se suma a este archivo y comparte la red con estos servicios
+name: gastos-base-dev # proyecto propio: no comparte contenedores ni volúmenes con compose.prod.yaml ni con otros repos
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: gastos
+      POSTGRES_USER: gastos
+      POSTGRES_PASSWORD: gastos
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gastos -d gastos"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+
+  rabbitmq:
+    image: rabbitmq:4.2-management-alpine
+    ports: ["5672:5672", "15672:15672"] # 15672: panel web (guest/guest)
+    environment:
+      # El nombre del nodo, fijo. RabbitMQ guarda sus datos en /var/lib/rabbitmq/mnesia/<nodo>, y el nodo se llama
+      # por defecto como el hostname del contenedor, que cambia cada vez que Compose lo recrea: con otro nombre, el
+      # broker arrancaría vacío (sin las colas ni los mensajes pendientes) aunque Compose le deje el mismo volumen
+      RABBITMQ_NODENAME: rabbit@localhost
+
+  s3:
+    image: rustfs/rustfs:1.0.0 # S3 local (MinIO ya no publica imágenes: módulo 00)
+    environment:
+      RUSTFS_ACCESS_KEY: rustfs
+      RUSTFS_SECRET_KEY: rustfs12345
+      RUSTFS_CONSOLE_ENABLE: "true"
+    ports: ["9000:9000", "9001:9001"] # 9001: consola en /rustfs/console/
+    volumes: [s3data:/data]
+
+  mailpit:
+    image: axllent/mailpit
+    ports: ["1025:1025", "8025:8025"] # 8025: bandeja web
+
+volumes:
+  pgdata:
+  s3data:

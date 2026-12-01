@@ -1,0 +1,31 @@
+// .devcontainer/devcontainer.json — VS Code: «Dev Containers: Reopen in Container» y trabajas dentro de `dev`
+{
+  "name": "Gastos (base)",
+  "dockerComposeFile": ["../compose.yaml", "compose.yaml"],
+  "service": "dev",
+  "runServices": ["db", "redis", "rabbitmq", "s3", "mailpit", "dev"],
+  "workspaceFolder": "/workspace",
+  "shutdownAction": "stopCompose",
+  "remoteUser": "dev",
+  // la primera vez (y cada vez que reconstruyes): las dependencias de backend y frontend, las que ya existan
+  // (al empezar el proyecto, ninguna: `uv init` y `ng new` se lanzan dentro). Los volúmenes nacen de root:
+  // primero, que sean de dev
+  "postCreateCommand": "sudo chown dev:dev backend/.venv frontend/node_modules /home/dev/.cache/uv /home/dev/.claude && if [ -f backend/uv.lock ]; then (cd backend && uv sync); fi && if [ -f frontend/package-lock.json ]; then (cd frontend && npm ci); fi",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "anthropic.claude-code",
+        "ms-python.python",
+        "charliermarsh.ruff",
+        "angular.ng-template",
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode"
+      ],
+      "settings": {
+        "python.defaultInterpreterPath": "${workspaceFolder}/backend/.venv/bin/python",
+        "python.testing.pytestEnabled": true,
+        "python.testing.cwd": "${workspaceFolder}/backend"
+      }
+    }
+  }
+}
