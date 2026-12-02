@@ -204,14 +204,14 @@ services:
       context: .devcontainer # las rutas, desde la carpeta del primer archivo (la raíz del repo), no desde esta
       dockerfile: Dockerfile
     ports:
-      - "8000:8000" # Django (runserver / uvicorn)
+      - "8000:8000" # Django (uvicorn)
       - "4200:4200" # Angular (ng serve)
     environment:
       # puerto en localhost → servicio:puerto
       REENVIOS: >-
         5432:db:5432 6379:redis:6379 5672:rabbitmq:5672 15672:rabbitmq:15672 9000:s3:9000 9001:s3:9001
         1025:mailpit:1025 8025:mailpit:8025
-    command: ["reenviar-puertos"] # los reenvíos y a esperar: runserver, ng serve… los lanzas tú en la terminal
+    command: ["reenviar-puertos"] # los reenvíos y a esperar: uvicorn, ng serve… los lanzas tú en la terminal
     init: true
     volumes:
       - .:/workspace:cached # la raíz del repo (el directorio del proyecto de compose)
@@ -291,7 +291,7 @@ Qué hace cada línea (el desglose largo está en el módulo 00, «Los tres arch
 | `build: context: .devcontainer` | Construye `dev` con el `Dockerfile` de al lado. Las rutas se cuentan desde la carpeta del primer archivo de Compose (`proyecto/`), de ahí el `.devcontainer` |
 | `ports: 8000, 4200` | Django y Angular, publicados en tu Mac (arráncalos con `0.0.0.0`, como en el 00) |
 | `REENVIOS` | Dentro de `dev`, `localhost:5432`, `:6379`… llegan a `db`, `redis`… (con `socat`): el mismo `.env` que fuera del contenedor |
-| `command: ["reenviar-puertos"]` e `init: true` | Lanza los reenvíos y se queda esperando; `runserver` y `ng serve` los lanzas tú |
+| `command: ["reenviar-puertos"]` e `init: true` | Lanza los reenvíos y se queda esperando; uvicorn y `ng serve` los lanzas tú |
 | `.:/workspace` | Tu carpeta `proyecto/`, montada: lo que editas en VS Code, el contenedor lo ve al instante |
 | `venv-backend`, `node_modules` | *Volumes* encima de `backend/.venv` y `frontend/node_modules`: paquetes de Linux dentro, los de macOS fuera |
 | `uvcache`, `claude`, `~/cursos/labs` | La caché de `uv`, tu sesión de Claude Code y la carpeta de los laboratorios, que sobreviven a reconstruir el contenedor |
@@ -372,10 +372,11 @@ cat >> pyproject.toml <<'EOF'
 override-dependencies = ["django>=6.1,<6.2"]
 EOF
 uv add "django>=6.1,<6.2" djangorestframework djangorestframework-simplejwt django-filter drf-spectacular \
-       django-environ "psycopg[binary,pool]" "channels[daphne]" channels-redis celery "django-celery-beat>=2.9" \
+       django-environ "psycopg[binary,pool]" channels channels-redis celery "django-celery-beat>=2.9" \
        "django-storages[s3]" whitenoise httpx tenacity pillow pytesseract python-json-logger sentry-sdk \
-       django-tasks-db "redis[hiredis]" django-axes
+       django-tasks-db "redis[hiredis]" django-axes "uvicorn[standard]"
 uv add --dev pytest pytest-django pytest-cov pytest-mock pytest-xdist factory-boy respx time-machine ruff
+uv add --dev daphne   # solo para los tests: channels.testing lo importa (módulo 25)
 
 uv run django-admin startproject config .
 mkdir config/settings && mv config/settings.py config/settings/base.py && touch config/settings/__init__.py
@@ -388,7 +389,31 @@ rm usuarios/views.py hogares/views.py
 
 > 🔎 **Comprobado** (octubre de 2026): la última versión de django-celery-beat (2.9.0) declara `Django<6.1`. Sin la sección `[tool.uv]`, `uv add django-celery-beat` **no da ningún error**: retrocede hasta la 2.1.0, de 2020, que no tenía límite superior… y que no funciona con Django 6.1 (el formulario de `CrontabSchedule` del admin falla con `AttributeError: … TimeZoneField has no attribute 'CHOICES'` y `makemigrations --check` propone una *migration* dentro del paquete). Con `override-dependencies` uv ignora ese límite e instala la 2.9.0, que hemos probado con Django 6.1: *migrations*, admin y Beat con `DatabaseScheduler`. Revisa la versión instalada (`uv pip list | grep celery-beat`) y quita el *override* cuando publiquen una versión compatible.
 
-Y en `manage.py`, `config/asgi.py` y `config/wsgi.py`: `DJANGO_SETTINGS_MODULE` por defecto `config.settings.dev`.
+Y en `manage.py`, `config/asgi.py` y `config/wsgi.py`: `DJANGO_SETTINGS_MODULE` por defecto `config.settings.dev`. En `asgi.py`, además, los estáticos de desarrollo: el servidor de desarrollo es uvicorn, el mismo que en producción, y con `DEBUG` el `ASGIStaticFilesHandler` sirve los de las apps (los de la API navegable de DRF) como lo haría `runserver` (módulo 25, §3). El módulo 76 le añade los WebSockets.
+
+```python
+# config/asgi.py
+import os
+
+from django.core.asgi import get_asgi_application
+
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.dev")
+django_asgi_app = get_asgi_application()
+
+from django.conf import settings  # noqa: E402
+from django.contrib.staticfiles.handlers import ASGIStaticFilesHandler  # noqa: E402
+
+if settings.DEBUG:
+    # Desarrollo: uvicorn sirve los estáticos de las apps (los de la API navegable de DRF) sin collectstatic, como
+    # runserver. Antes que WhiteNoise, que bajo ASGI los envía con un iterador síncrono (y Django avisa en cada archivo)
+    django_asgi_app = ASGIStaticFilesHandler(django_asgi_app)
+
+application = django_asgi_app
+```
+
+```bash
+uv run uvicorn config.asgi:application --reload --host 0.0.0.0 --port 8000   # el servidor de desarrollo
+```
 
 ```toml
 # pyproject.toml (añadir)
@@ -444,7 +469,6 @@ DEBUG = env.bool("DJANGO_DEBUG", default=False)
 ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=[])
 
 DJANGO_APPS = [
-    "daphne",
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",

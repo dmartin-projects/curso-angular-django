@@ -7,7 +7,7 @@ requires-python = ">=3.13"
 dependencies = [
     "celery>=5.6.3",
     "channels-redis>=4.3.0",
-    "channels[daphne]>=4.3.2",
+    "channels>=4.3.2",
     "django>=6.1,<6.2",
     "django-axes>=9.0",
     "django-celery-beat>=2.9.0",
@@ -36,6 +36,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "daphne>=4.2.3",  # solo para los tests: channels.testing lo importa (no llega a producción)
     "factory-boy>=3.3.3",
     "pytest>=9.1.1",
     "pytest-asyncio>=1.4.0",

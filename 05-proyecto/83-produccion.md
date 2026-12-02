@@ -16,9 +16,9 @@
 
 ### El problema, con un ejemplo que ya conoces
 
-En tu máquina, Gastos funciona: `runserver`, `ng serve` con su *proxy*, `DEBUG = True`, sin HTTPS y sin CSP. Producción es **otra app**, aunque el código sea el mismo:
+En tu máquina, Gastos funciona: uvicorn con `--reload`, `ng serve` con su *proxy*, `DEBUG = True`, sin HTTPS y sin CSP. Producción es **otra app**, aunque el código sea el mismo:
 
-- **Otro servidor**: gunicorn con *workers* de uvicorn, no `runserver`. La SPA ya no la sirve `ng serve`, sino Caddy, como archivos estáticos.
+- **Otra forma de servir**: gunicorn con varios *workers* de uvicorn, no un solo uvicorn con `--reload`. La SPA ya no la sirve `ng serve`, sino Caddy, como archivos estáticos.
 - **Otros ajustes**: sin `DEBUG`, con HTTPS obligatorio, una CSP estricta y secretos que no pueden tener valor por defecto.
 - **Otros procesos**: la web, dos *workers* de Celery, Beat, el *worker* de `django.tasks` y las *migrations*, cada uno en su *container*, que tienen que arrancar **en orden**.
 - **Usuarios que no recargan**: alguien tiene la app abierta desde ayer y publicas una versión nueva.
@@ -38,7 +38,7 @@ Este módulo es el **ensayo general** de una obra de teatro: el mismo decorado, 
 
 | | Desarrollo | Producción |
 |---|---|---|
-| Servidor de Django | `runserver` (Daphne) | gunicorn + `UvicornWorker` (ASGI) |
+| Servidor de Django | uvicorn con `--reload`, un proceso (ASGI) | gunicorn + `UvicornWorker` (ASGI) |
 | La SPA | `ng serve`, en memoria, sin optimizar | `ng build`: archivos con *hash*, servidos por Caddy |
 | HTTPS | No | Automático (Caddy pide el certificado) |
 | Ajustes | `config.settings.dev`, valores por defecto cómodos | `config.settings.prod`: sin `DEBUG` y sin *defaults* para los secretos |
@@ -162,7 +162,7 @@ Los módulos 64-68 explicaron cada pieza en general. Este proyecto tiene sus par
 | *Proxy* | `/api`, `/admin`, `/ws`, `/static` | `/api`, `/ws`, `/health` | **No hay Django admin** (módulo 79); los pocos *static files* de Django (DRF, Swagger) los sirve WhiteNoise |
 | *Image* del *proxy* | Copia los *static files* de la *image* del *backend* | Solo la SPA | Las dos *images* se construyen en paralelo, sin depender una de otra |
 | Traducciones (*translations*) | `compilemessages` en el *build* | No hay `locale/` | `compilemessages` **falla** si no encuentra ninguna carpeta `locale` |
-| *Application server* | gunicorn + uvicorn | Igual, pero hay que **añadirlos**: en desarrollo usábamos Daphne (`runserver`) | `uv add gunicorn uvicorn-worker "uvicorn[standard]"` |
+| *Application server* | gunicorn + uvicorn | Igual: uvicorn ya está (es el servidor de desarrollo, módulo 71); se **añaden** gunicorn y su *worker* | `uv add gunicorn uvicorn-worker` |
 | Procesos | web, worker, beat | web, **worker** (*queue* `default`), **worker-ocr** (*queue* `ocr`), beat, **tasks-worker**, migrate | *Task routes* de Celery del módulo 71; `django.tasks` para los *emails* |
 | Personal | `createsuperuser` + admin | `createsuperuser` + **`manage.py personal`** | Sin admin no hay pantalla para dar *permissions* |
 | *Environment variables* obligatorias | Las de Django | + `FRONTEND_URL`, `IA_API_KEY` | Que falte una debe impedir **arrancar**, no aparecer en el primer correo con un enlace a `localhost` |
@@ -310,7 +310,7 @@ uv run python manage.py check --deploy --fail-level WARNING
 
 ```bash
 cd backend
-uv add gunicorn uvicorn-worker "uvicorn[standard]"   # "standard": websockets y uvloop
+uv add gunicorn uvicorn-worker   # uvicorn[standard] (websockets y uvloop) ya está desde el módulo 71
 ```
 
 ```dockerfile
@@ -1464,7 +1464,9 @@ RABBITMQ_PASSWORD=$RABBIT
 CELERY_BROKER_URL=amqp://gastos:$RABBIT@rabbitmq:5672//
 S3_BUCKET=gastos
 S3_ENDPOINT_URL=http://s3:9000
-S3_PUBLIC_ORIGIN=http://s3:9000
+# Los dos esquemas: la página va por https://localhost y Chromium sube a https las imágenes http de una página
+# https (mixed content autoupgrade); con solo http://s3:9000, la CSP bloquea esa petición ya subida
+S3_PUBLIC_ORIGIN="http://s3:9000 https://s3:9000"
 S3_REGION=us-east-1
 S3_ACCESS_KEY=ci-s3
 S3_SECRET_KEY=$(secreto)
@@ -1518,7 +1520,7 @@ import { expect, test } from '@playwright/test';
 /**
  * Módulo 83, ejercicio 4. Lo que solo se ve con la configuración de producción detrás de Caddy: cada
  * bloque comprueba uno de los fallos de la tabla del §9, que ni los tests unitarios ni los E2E del
- * módulo 82 (ng serve + runserver, sin CSP, channel layer en memoria) podían ver.
+ * módulo 82 (ng serve + uvicorn, sin CSP, channel layer en memoria) podían ver.
  */
 const DEMO = { email: 'demo@example.com', password: 'demo12345-demo' };
 

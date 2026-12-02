@@ -589,7 +589,7 @@ Revisa `DEBUG`, `SECRET_KEY` (longitud y aleatoriedad), `ALLOWED_HOSTS`, *cookie
 
 ### Un *check* propio
 
-`check --deploy` usa el ***checks framework*** de Django: funciones registradas que devuelven avisos (`Warning`) o errores (`Error`) y que se ejecutan en cada `manage.py check`, `runserver` y `migrate`. Las tuyas se ejecutan igual, así que sirven para convertir una regla del equipo en algo que **falla solo** en vez de algo que alguien tiene que recordar.
+`check --deploy` usa el ***checks framework*** de Django: funciones registradas que devuelven avisos (`Warning`) o errores (`Error`) y que se ejecutan en cada `manage.py check` y `migrate` (también al arrancar `runserver`; uvicorn no los ejecuta). Las tuyas se ejecutan igual, así que sirven para convertir una regla del equipo en algo que **falla solo** en vez de algo que alguien tiene que recordar.
 
 En la biblioteca, la regla que más vale vigilar sale del módulo 14: toda *view* de Django nace cerrada, y lo peligroso es abrir una sin querer con `@login_not_required`. El *check* recorre el URLconf, encuentra las *views* nuestras que no exigen sesión y las compara con la lista `VISTAS_PUBLICAS` de *settings*, donde cada una lleva su motivo:
 
@@ -632,7 +632,7 @@ Tres decisiones que hacen que el *check* sirva:
 
 - **Solo las *views* nuestras.** `_es_publica()` descarta las de DRF (las marca todas `login_required = False`; allí manda `DEFAULT_PERMISSION_CLASSES`) y las de dependencias. Al probarlo salieron siete *views* públicas de la *debug toolbar* (`/__debug__/sql_select/`…): son de terceros y solo existen con `DEBUG`, así que el *check* mira solo el código que vive en el proyecto (fuera de `.venv`).
 - **Avisa en los dos sentidos.** W001, una pública sin declarar; W002, una declarada que ya no es pública. Una lista que no coincide con el código deja de vigilar en cuanto alguien la olvida.
-- **Un `Warning` con `id`, no un `Error`.** Un `Error` impediría arrancar `runserver` mientras decides; el `Warning` se ve en desarrollo y **hace fallar** la CI, que ya ejecuta `check --deploy --fail-level WARNING` (módulo 66). Con el `id`, quien de verdad quiera ignorarlo tiene que escribirlo en `SILENCED_SYSTEM_CHECKS`, y eso también queda a la vista.
+- **Un `Warning` con `id`, no un `Error`.** Un `Error` impediría hacer `migrate` mientras decides; el `Warning` se ve en desarrollo (en cada `check` y `migrate`) y **hace fallar** la CI, que ya ejecuta `check --deploy --fail-level WARNING` (módulo 66). Con el `id`, quien de verdad quiera ignorarlo tiene que escribirlo en `SILENCED_SYSTEM_CHECKS`, y eso también queda a la vista.
 
 Se registra al arrancar, importando el módulo en `CoreConfig.ready()`, como los *signals*. Y se prueba como cualquier función: `vistas_publicas_declaradas(None)` devuelve la lista de avisos (`core/tests/test_checks.py`).
 
@@ -832,7 +832,7 @@ script SIN nonce
 script CON nonce
 ```
 
-Los dos se ejecutan (es *report-only*), pero el primero queda registrado, y en el *log* de `runserver` aparece `CSP: script-src-elem bloqueó inline en http://…/estadisticas/`. Con `SECURE_CSP` (producción) el primero **no** se ejecutaría. Quita el *script* sin *nonce*. El admin de Django 6.1 no produce ninguna otra violación con esta política.
+Los dos se ejecutan (es *report-only*), pero el primero queda registrado, y en el *log* de uvicorn aparece `CSP: script-src-elem bloqueó inline en http://…/estadisticas/`. Con `SECURE_CSP` (producción) el primero **no** se ejecutaría. Quita el *script* sin *nonce*. El admin de Django 6.1 no produce ninguna otra violación con esta política.
 
 **4. Auditoría.**
 

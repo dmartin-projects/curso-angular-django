@@ -5208,13 +5208,13 @@ diff --git a/backend/conftest.py b/backend/conftest.py
  def hogar_con_roles(db):
 ```
 
-El E2E de soporte entra con su código. La cuenta de soporte necesita el MFA activo **con un secreto conocido**, para que Playwright calcule el código; lo activa un comando **de `usuarios`** (`mfa_e2e`), que solo funciona con los ajustes de E2E. `preparar_e2e` (que es de `core`) lo llama con `call_command`: un *adapter* de persistencia de `usuarios` solo lo importa `usuarios` (el contrato `protected` del módulo 88). Y como `preparar_e2e` y `runserver` son dos procesos, la clave de cifrado de E2E pasa a ser fija (y sin valor fuera de los E2E):
+El E2E de soporte entra con su código. La cuenta de soporte necesita el MFA activo **con un secreto conocido**, para que Playwright calcule el código; lo activa un comando **de `usuarios`** (`mfa_e2e`), que solo funciona con los ajustes de E2E. `preparar_e2e` (que es de `core`) lo llama con `call_command`: un *adapter* de persistencia de `usuarios` solo lo importa `usuarios` (el contrato `protected` del módulo 88). Y como `preparar_e2e` y uvicorn son dos procesos, la clave de cifrado de E2E pasa a ser fija (y sin valor fuera de los E2E):
 
 ```diff
 diff --git a/backend/config/settings/e2e.py b/backend/config/settings/e2e.py
 --- a/backend/config/settings/e2e.py
 +++ b/backend/config/settings/e2e.py
-@@ -4,5 +4,4 @@ DJANGO_SETTINGS_MODULE=config.settings.e2e uv run python manage.py runserver 800
+@@ -4,5 +4,4 @@ DJANGO_SETTINGS_MODULE=config.settings.e2e uv run uvicorn config.asgi:applicatio
  """
  
 -from cryptography.fernet import Fernet
@@ -5227,7 +5227,7 @@ diff --git a/backend/config/settings/e2e.py b/backend/config/settings/e2e.py
 -# (http://localhost:4200, rp_id localhost: WebAuthn admite http en localhost)
 -MFA_CLAVES = [Fernet.generate_key().decode()]
 +# Módulo 92: la clave del cifrado de los secretos TOTP. Fija y sin valor (solo E2E): preparar_e2e (que activa el MFA
-+# del personal, ejercicio 1) y runserver son dos procesos y tienen que leer lo mismo. Las passkeys, para el origen de la
++# del personal, ejercicio 1) y uvicorn son dos procesos y tienen que leer lo mismo. Las passkeys, para el origen de la
 +# SPA (http://localhost:4200, rp_id localhost: WebAuthn admite http en localhost)
 +MFA_CLAVES = ["ZTJlLXNpbi12YWxvci1uaS1zZWNyZXRvLTAxMjM0NTY="]
  

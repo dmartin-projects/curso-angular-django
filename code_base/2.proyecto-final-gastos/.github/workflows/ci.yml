@@ -181,7 +181,7 @@ jobs:
 
       - name: Playwright
         working-directory: frontend
-        run: npx playwright test               # arranca runserver (con preparar_e2e) y ng serve él solo
+        run: npx playwright test               # arranca uvicorn (con preparar_e2e) y ng serve él solo
 
       - name: Informe y trazas si algo falla
         if: failure()

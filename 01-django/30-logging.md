@@ -209,7 +209,7 @@ def prestar(ejemplar_id, socio):
 
 ## 2. Configuración
 
-Es la configuración completa, y no arranca hasta que instales `python-json-logger` (§3) y crees `core/logging.py` (§4): sin ellos, `runserver` falla con `ValueError: Unable to configure filter 'request_id'`. Léela ahora y aplícala al terminar el §4.
+Es la configuración completa, y no arranca hasta que instales `python-json-logger` (§3) y crees `core/logging.py` (§4): sin ellos, uvicorn (y cualquier `manage.py`) falla al arrancar con `ValueError: Unable to configure filter 'request_id'`. Léela ahora y aplícala al terminar el §4.
 
 ```python
 # base.py
@@ -481,7 +481,7 @@ Llama desde Angular a tu API y revisa en `/silk/` qué *endpoint* lanza 80 *quer
 
 - `connection.queries` y `assertNumQueries` (módulo 31).
 - `FETCH_RAISE` de Django 6.1 (módulo 09) en *tests*: convierte cualquier *lazy query* no prevista en un error.
-- `breakpoint()` + `pdb`, o el *debugger* de VS Code/PyCharm (con `runserver --noreload` o *attach*).
+- `breakpoint()` + `pdb`, o el *debugger* de VS Code/PyCharm (con uvicorn sin `--reload` o *attach*).
 - `uv run python manage.py shell` (con *imports* automáticos desde Django 5.2) para probar *queries*.
 - `EXPLAIN ANALYZE`: `print(qs.explain(analyze=True))` (módulo 11).
 
@@ -559,8 +559,7 @@ LOGGING = {
     "loggers": {
         ...
         "django.server": ACCESS_LOG,           # runserver
-        "django.channels.server": ACCESS_LOG,  # runserver de Daphne (Channels, módulo 24)
-        "uvicorn.access": ACCESS_LOG,          # gunicorn con UvicornWorker, en producción
+        "uvicorn.access": ACCESS_LOG,          # uvicorn: en desarrollo y, con gunicorn, en producción
         "gunicorn.access": ACCESS_LOG,
     },
 }
@@ -803,7 +802,7 @@ def health_ready(request):  # ¿puede atender? (BD y caché)
 ```
 
 ```bash
-USAR_SILK=0 uv run python manage.py runserver 0.0.0.0:8000
+USAR_SILK=0 DJANGO_SETTINGS_MODULE=config.settings.dev uv run uvicorn config.asgi:application --reload --host 0.0.0.0 --port 8000
 curl localhost:8000/health/ready/        # {"db": "ok", "cache": "ok"} 200
 docker compose stop db
 curl localhost:8000/health/live/         # {"ok": true} 200

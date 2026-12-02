@@ -74,7 +74,7 @@ cd backend
 cp .env.example .env              # pon tu IA_API_KEY de Gemini si quieres leer tickets con IA
 uv run python manage.py migrate
 uv run python manage.py seed      # demo@example.com / demo12345-demo, con datos de ejemplo
-uv run python manage.py runserver 0.0.0.0:8000   # API en http://localhost:8000/api/docs/ (0.0.0.0: que se vea desde el Mac)
+uv run uvicorn config.asgi:application --reload --host 0.0.0.0 --port 8000   # API en http://localhost:8000/api/docs/ (0.0.0.0: que se vea desde el Mac)
 
 # 3. Procesos en segundo plano (cada uno en su terminal, desde backend/)
 uv run celery -A config worker -l info -Q default,ocr

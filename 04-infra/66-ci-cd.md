@@ -299,7 +299,7 @@ jobs:
 - ***Service containers*** (`services:`): PostgreSQL y Redis reales, como en producción (módulo 31: nada de SQLite en tests).
 - **`pip-audit` con `-r`**: `uvx` ejecuta la herramienta en un entorno aislado, y sin `-r` lo que audita es **ese** entorno, el de `pip-audit`, no el del proyecto. `uv export` saca de `uv.lock` las versiones exactas con sus *hashes*, y `--disable-pip` las audita sin instalar nada.
 
-> 🔎 **Comprobado (noviembre de 2026):** `uvx pip-audit --strict` a secas decía "No known vulnerabilities found". Con el `uv.lock` del proyecto salen dos paquetes: `brotli 1.2.0` (2 avisos, arreglado en 1.2.1: se actualiza) y `twisted 26.4.0` (8, arreglados en `26.10.0rc1`, que aún es una *release candidate*). Twisted llega con `daphne` (el servidor ASGI de desarrollo de Channels, módulo 76); en producción las peticiones las sirve `uvicorn`/`gunicorn`. Por eso el paso informa sin bloquear: un aviso así se lee, se decide y se anota.
+> 🔎 **Comprobado (noviembre de 2026):** `uvx pip-audit --strict` a secas decía "No known vulnerabilities found". Con el `uv.lock` del proyecto salen dos paquetes: `brotli 1.2.0` (2 avisos, arreglado en 1.2.1: se actualiza) y `twisted 26.4.0` (8, arreglados en la 26.10, que primero salió como *release candidate*). Twisted llega con `daphne`, que el proyecto usa solo en los *tests* (`channels.testing` lo importa, módulo 25): no se instala en la *image* de producción, donde sirven las *requests* gunicorn y uvicorn. Por eso el paso informa sin bloquear: un aviso así se lee, se decide y se anota.
 - `git diff --exit-code schema.yml`: si alguien cambia la API sin regenerar el *schema* (y los tipos de Angular), la CI falla.
 - `makemigrations --check`: falla si un cambio en los *models* no tiene su *migration*.
 
@@ -770,7 +770,7 @@ jobs:
 
       - name: Playwright
         working-directory: frontend
-        run: npx playwright test               # arranca runserver (con preparar_e2e) y ng serve él solo
+        run: npx playwright test               # arranca uvicorn (con preparar_e2e) y ng serve él solo
 
       - name: Informe y trazas si algo falla
         if: failure()

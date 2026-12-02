@@ -164,7 +164,7 @@ diff --git a/docs/runbook.md b/docs/runbook.md
  ## Rotar una clave de age (módulo 86, ejercicio 3)
 ```
 
-En los tests, una clave nueva en cada ejecución; en producción, `MFA_CLAVES` sin valor por defecto (si falta, Django no arranca: mejor que descubrirlo cuando alguien intenta activar el MFA). Y que exista no basta: una lista vacía, una clave mal copiada o la de desarrollo arrancarían igual. Para eso hay un *system check* de despliegue: una función que `manage.py check --deploy` ejecuta (en el CI y antes de desplegar) y que devuelve una lista de errores. Con `@checks.register(checks.Tags.security, deploy=True)` solo corre con `--deploy`, no en cada `runserver` ni en los tests, donde la clave es otra. Tres errores: **`usuarios.E001`**, la lista está vacía; **`usuarios.E002`**, una clave es la de desarrollo de `.env.example`, que es pública; **`usuarios.E003`**, una clave no es una clave de Fernet válida (mal copiada o cortada: construir el `Fernet` da `ValueError`). Los mensajes dicen la posición de la clave, nunca su valor (salen en el *log* del CI).
+En los tests, una clave nueva en cada ejecución; en producción, `MFA_CLAVES` sin valor por defecto (si falta, Django no arranca: mejor que descubrirlo cuando alguien intenta activar el MFA). Y que exista no basta: una lista vacía, una clave mal copiada o la de desarrollo arrancarían igual. Para eso hay un *system check* de despliegue: una función que `manage.py check --deploy` ejecuta (en el CI y antes de desplegar) y que devuelve una lista de errores. Con `@checks.register(checks.Tags.security, deploy=True)` solo corre con `--deploy`, no en cada `check` o `migrate` ni en los tests, donde la clave es otra. Tres errores: **`usuarios.E001`**, la lista está vacía; **`usuarios.E002`**, una clave es la de desarrollo de `.env.example`, que es pública; **`usuarios.E003`**, una clave no es una clave de Fernet válida (mal copiada o cortada: construir el `Fernet` da `ValueError`). Los mensajes dicen la posición de la clave, nunca su valor (salen en el *log* del CI).
 
 ```python
 # usuarios/infrastructure/checks/claves_mfa.py — un system check de despliegue (revisión del módulo 92)
@@ -3655,7 +3655,7 @@ Los tests: `test_ver_las_sesiones_y_cerrar_las_demas` comprueba también el mens
 
 ## 17. Una ejecución real
 
-Con el *backend* de los E2E (`preparar_e2e` y `runserver 8000` con `config.settings.e2e`) y curl, haciéndose pasar por Chrome en macOS. Lo que sigue son las peticiones y sus respuestas, una a una; el secreto y los códigos se calculan con pyotp.
+Con el *backend* de los E2E (`preparar_e2e` y uvicorn en el 8000 con `config.settings.e2e`) y curl, haciéndose pasar por Chrome en macOS. Lo que sigue son las peticiones y sus respuestas, una a una; el secreto y los códigos se calculan con pyotp.
 
 **1. Entrar con la contraseña (la cuenta aún no tiene MFA) y activar el TOTP.** La URI del QR, y los diez códigos de recuperación, una vez:
 

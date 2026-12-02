@@ -585,7 +585,7 @@ diff --git a/backend/config/settings/dev.py b/backend/config/settings/dev.py
 diff --git a/backend/config/settings/e2e.py b/backend/config/settings/e2e.py
 --- a/backend/config/settings/e2e.py
 +++ b/backend/config/settings/e2e.py
-@@ -4,5 +4,5 @@ DJANGO_SETTINGS_MODULE=config.settings.e2e uv run python manage.py runserver 800
+@@ -4,5 +4,5 @@ DJANGO_SETTINGS_MODULE=config.settings.e2e uv run uvicorn config.asgi:applicatio
  """
  
 -from core.claves_jwt import nueva_clave_privada, publica_de

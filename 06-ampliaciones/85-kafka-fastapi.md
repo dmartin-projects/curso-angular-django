@@ -432,7 +432,7 @@ diff --git a/.devcontainer/compose.yaml b/.devcontainer/compose.yaml
 +++ b/.devcontainer/compose.yaml
 @@ -10,17 +10,19 @@ services:
      ports:
-       - "8000:8000" # Django (runserver / uvicorn)
+       - "8000:8000" # Django (uvicorn)
        - "4200:4200" # Angular (ng serve)
 +      - "8100:8100" # estadisticas (FastAPI, módulo 85)
      environment:
@@ -444,7 +444,7 @@ diff --git a/.devcontainer/compose.yaml b/.devcontainer/compose.yaml
          5432:db:5432 6379:redis:6379 5672:rabbitmq:5672 15672:rabbitmq:15672 9000:s3:9000 9001:s3:9001
 -        1025:mailpit:1025 8025:mailpit:8025 4317:collector:4317 4318:collector:4318
 +        1025:mailpit:1025 8025:mailpit:8025 4317:collector:4317 4318:collector:4318 9092:kafka:9092
-     command: ["reenviar-puertos"] # los reenvíos y a esperar: runserver, ng serve… los lanzas tú en la terminal
+     command: ["reenviar-puertos"] # los reenvíos y a esperar: uvicorn, ng serve… los lanzas tú en la terminal
      init: true
      volumes:
        - .:/workspace:cached # la raíz del repo (el directorio del proyecto de compose)
@@ -3415,7 +3415,7 @@ uv run python manage.py migrate
 uv run python manage.py crear_topics
 uv run python manage.py generar_clave_jwt >> .env    # la pública, a estadisticas/.env (§5)
 # 3. Django y el relay (en backend/, una terminal cada uno)
-uv run python manage.py runserver 0.0.0.0:8000
+uv run uvicorn config.asgi:application --reload --host 0.0.0.0 --port 8000
 uv run python manage.py publicar_eventos
 # 4. El estado de partida, una vez (en backend/)
 uv run python manage.py publicar_estado

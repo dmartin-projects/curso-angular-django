@@ -2636,7 +2636,7 @@ diff --git a/backend/pyproject.toml b/backend/pyproject.toml
 +    "beautifulsoup4>=4.13",
      "celery>=5.6.3",
      "channels-redis>=4.3.0",
-     "channels[daphne]>=4.3.2",
+     "channels>=4.3.2",
 @@ -35,12 +36,14 @@ dependencies = [
      "opentelemetry-instrumentation-psycopg>=0.66b1",
      "opentelemetry-instrumentation-redis>=0.66b1",

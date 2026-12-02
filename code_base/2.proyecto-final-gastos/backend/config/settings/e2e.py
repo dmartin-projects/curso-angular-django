@@ -1,6 +1,6 @@
 """Backend para las pruebas de punta a punta (Playwright, módulo 82): todo en un proceso, sin servicios externos.
 
-DJANGO_SETTINGS_MODULE=config.settings.e2e uv run python manage.py runserver 8000
+DJANGO_SETTINGS_MODULE=config.settings.e2e uv run uvicorn config.asgi:application --port 8000
 """
 
 from .base import *  # noqa: F403
@@ -13,7 +13,7 @@ DATABASES["default"]["NAME"] = env("E2E_DB_NAME", default="gastos_e2e")
 STORAGES["default"] = {"BACKEND": "django.core.files.storage.FileSystemStorage"}
 MEDIA_ROOT = BASE_DIR / "media-e2e"
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
-CHANNEL_LAYERS = {"default": {"BACKEND": "channels.layers.InMemoryChannelLayer"}}  # un solo proceso (daphne)
+CHANNEL_LAYERS = {"default": {"BACKEND": "channels.layers.InMemoryChannelLayer"}}  # un solo proceso (uvicorn)
 CELERY_TASK_ALWAYS_EAGER = True  # las tareas se ejecutan al encolarlas (en on_commit, tras responder)
 CELERY_TASK_EAGER_PROPAGATES = False
 # Con "eager" no hay countdown: la tarea agrupada se ejecutaría al PRINCIPIO de la ventana y los cambios

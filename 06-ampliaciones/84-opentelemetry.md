@@ -1057,7 +1057,7 @@ diff --git a/.devcontainer/compose.yaml b/.devcontainer/compose.yaml
 --- a/.devcontainer/compose.yaml
 +++ b/.devcontainer/compose.yaml
 @@ -11,10 +11,11 @@ services:
-       - "8000:8000" # Django (runserver / uvicorn)
+       - "8000:8000" # Django (uvicorn)
        - "4200:4200" # Angular (ng serve)
      environment:
 -      # puerto en localhost → servicio:puerto
@@ -1067,7 +1067,7 @@ diff --git a/.devcontainer/compose.yaml b/.devcontainer/compose.yaml
          5432:db:5432 6379:redis:6379 5672:rabbitmq:5672 15672:rabbitmq:15672 9000:s3:9000 9001:s3:9001
 -        1025:mailpit:1025 8025:mailpit:8025
 +        1025:mailpit:1025 8025:mailpit:8025 4317:collector:4317 4318:collector:4318
-     command: ["reenviar-puertos"] # los reenvíos y a esperar: runserver, ng serve… los lanzas tú en la terminal
+     command: ["reenviar-puertos"] # los reenvíos y a esperar: uvicorn, ng serve… los lanzas tú en la terminal
      init: true
      volumes:
 ```
@@ -1086,7 +1086,7 @@ OTEL_METRIC_EXPORT_INTERVAL=5000          # métricas cada 5 s (por defecto, 60 
 Y los dos procesos, cada uno con su nombre:
 
 ```bash
-OTEL_SERVICE_NAME=gastos-web uv run python manage.py runserver 0.0.0.0:8000
+OTEL_SERVICE_NAME=gastos-web uv run uvicorn config.asgi:application --reload --host 0.0.0.0 --port 8000
 OTEL_SERVICE_NAME=gastos-worker uv run celery -A config worker -l info -Q ocr,default
 ```
 

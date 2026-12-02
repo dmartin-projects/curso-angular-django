@@ -43,7 +43,7 @@ export default defineConfig({
   webServer: [
     {
       command:
-        'uv run python manage.py preparar_e2e && uv run python manage.py runserver 8000 --noreload',
+        'uv run python manage.py preparar_e2e && uv run uvicorn config.asgi:application --port 8000',
       cwd: '../backend',
       env: { DJANGO_SETTINGS_MODULE: 'config.settings.e2e' },
       url: 'http://localhost:8000/health/live/',

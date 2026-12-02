@@ -4,11 +4,11 @@
 >
 > **Parte 7 · Agentes de IA.** Sobre el módulo 96. El código de referencia está en los *commits* `97` y `97 ejercicios` del repo `code_base/4.proyecto-final-ampliado/` (`git show --stat <commit>` para ver qué añaden). Algunos archivos tienen arreglos que en el repo están en *commits* posteriores; el texto ya los incluye, así que para comparar tu proyecto, lo que vale es el texto.
 >
-> **Módulos que se aplican:** 24 (ASGI y `StreamingHttpResponse`), 27 y 94 (*circuit breaker*), 51 (interceptores), 60 (XSS), 61 y 77 (Chart.js), 71 y 83 (daphne en desarrollo, gunicorn con uvicorn en producción), 74 (OCR), 76 (WebSocket, para comparar), 82 (E2E), 87 y 88 (hexagonal, *use cases*, `Actor`), 93 (*cassettes*), 94 (el *agent loop* y su observador), 95 (las *tools*) y 96 (el *prompt* versionado y la respuesta estructurada).
+> **Módulos que se aplican:** 24 (ASGI y `StreamingHttpResponse`), 27 y 94 (*circuit breaker*), 51 (interceptores), 60 (XSS), 61 y 77 (Chart.js), 71 y 83 (uvicorn en desarrollo, gunicorn con uvicorn en producción), 74 (OCR), 76 (WebSocket, para comparar), 82 (E2E), 87 y 88 (hexagonal, *use cases*, `Actor`), 93 (*cassettes*), 94 (el *agent loop* y su observador), 95 (las *tools*) y 96 (el *prompt* versionado y la respuesta estructurada).
 >
 > **Documentación oficial:** [MDN: *Server-sent events*](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events) · [HTML Living Standard: *event stream format*](https://html.spec.whatwg.org/multipage/server-sent-events.html#event-stream-interpretation) · [Django: `StreamingHttpResponse`](https://docs.djangoproject.com/en/6.1/ref/request-response/#streaminghttpresponse-objects) · [Django: *asynchronous support*](https://docs.djangoproject.com/en/6.1/topics/async/) · [Groq: *streaming*](https://console.groq.com/docs/text-chat#streaming-a-chat-completion) · [OpenAI: *streaming responses*](https://platform.openai.com/docs/api-reference/chat-streaming) · [Angular: `HttpClient` *progress events*](https://angular.dev/guide/http/making-requests#monitoring-upload-and-download-progress) · [Chart.js](https://www.chartjs.org/docs/latest/)
 >
-> **Versiones (comprobadas el 30 de octubre de 2026):** Django 6.1.2, DRF 3.18.3, daphne 4.2.3 (desarrollo) y uvicorn 0.54.0 (producción), openai 3.41.0; Angular 22.2.3, @ngrx/signals 22.0.1, Chart.js 4.5.1, Playwright 1.64.1. Modelos: `openai/gpt-oss-120b` (el agente) y `openai/gpt-oss-20b` (los títulos).
+> **Versiones (comprobadas el 30 de octubre de 2026):** Django 6.1.2, DRF 3.18.3, uvicorn 0.54.0 (desarrollo y producción), openai 3.41.0; Angular 22.2.3, @ngrx/signals 22.0.1, Chart.js 4.5.1, Playwright 1.64.1. Modelos: `openai/gpt-oss-120b` (el agente) y `openai/gpt-oss-20b` (los títulos).
 
 ---
 
@@ -140,7 +140,7 @@ La conclusión para un agente: la espera grande no es el texto, son **las vuelta
 
 ### Dónde encaja en Gastos
 
-- **Antes**: el agente con su observador (94), las *tools* (95), el *prompt* versionado y `estructurar()` (96), el OCR de los tickets (74), Chart.js en el *dashboard* (77), ASGI con daphne y uvicorn (71 y 83), los *use cases* de finanzas (88).
+- **Antes**: el agente con su observador (94), las *tools* (95), el *prompt* versionado y `estructurar()` (96), el OCR de los tickets (74), Chart.js en el *dashboard* (77), ASGI con uvicorn (71 y 83), los *use cases* de finanzas (88).
 - **Ahora**: en el *backend*, `asistente/domain/bo/` (conversación, carpeta, propuesta, gráfico fijado), `application/chat/` (el observador, los gráficos, el título, los adjuntos), los *use cases* del chat, `infrastructure/api/v1/` (las vistas y `streaming/`) y los modelos con su primera migración. En el *frontend*, `features/asistente/` y los gráficos fijados del *dashboard*.
 - **Después**: medir cada pregunta con trazas y métricas, y las cuotas por hogar (98); resumir las conversaciones largas y la memoria (99); la ayuda de la app con RAG (*retrieval-augmented generation*: buscar los trozos de la ayuda que contestan la pregunta y dárselos al modelo, 100); el *text-to-SQL* en el mismo chat (101), y la seguridad del asistente a fondo (102).
 
@@ -1614,7 +1614,7 @@ Lo que hace cada pieza:
 >
 > Todo *decorator* del *port* (`LLMConReserva`, `LLMSinConexion`) tiene que sobrescribir **también** `generar_en_streaming`. Si no, hereda la implementación por defecto del §3.1, que llama a su `generar`: el chat vuelve a llegar de golpe, sin ningún error que lo avise.
 
-> ⚠️ **Un generador síncrono no hace *streaming* en ASGI.** Con `StreamingHttpResponse` y un generador normal, Django (en ASGI) lo consume **entero** antes de enviar nada, y avisa con un *warning*. La respuesta llegaría de golpe al final. Con WSGI (gunicorn con *workers* síncronos), además, cada conversación abierta ocuparía un *worker* de principio a fin. Por eso el generador que devuelve `transmitir` es **asíncrono** (`async def` con `yield`, dentro de la función), y por eso el asistente necesita ASGI: `runserver` con daphne en desarrollo (módulo 71) y gunicorn con *workers* de uvicorn en producción (módulo 83).
+> ⚠️ **Un generador síncrono no hace *streaming* en ASGI.** Con `StreamingHttpResponse` y un generador normal, Django (en ASGI) lo consume **entero** antes de enviar nada, y avisa con un *warning*. La respuesta llegaría de golpe al final. Con WSGI (gunicorn con *workers* síncronos), además, cada conversación abierta ocuparía un *worker* de principio a fin. Por eso el generador que devuelve `transmitir` es **asíncrono** (`async def` con `yield`, dentro de la función), y por eso el asistente necesita ASGI: uvicorn en desarrollo (módulo 71) y gunicorn con *workers* de uvicorn en producción (módulo 83).
 
 ### 4.3 Lo que viaja por el cable
 
@@ -1627,19 +1627,20 @@ curl -N -X POST localhost:8000/api/v1/hogares/1/asistente/conversaciones/1/pregu
 
 ```text
 HTTP/1.1 200 OK
-Content-Type: text/event-stream; charset=utf-8
-Cache-Control: no-cache
-X-Accel-Buffering: no
-Allow: POST, OPTIONS
-X-Frame-Options: DENY
-Vary: Accept-Language
-Content-Language: es
-X-Request-Id: f55022e0c1da407d9a674c56cb5454a9
-X-Content-Type-Options: nosniff
-Referrer-Policy: same-origin
-Cross-Origin-Opener-Policy: same-origin
-Server: daphne
-Transfer-Encoding: chunked
+date: Wed, 02 Dec 2026 10:19:02 GMT
+server: uvicorn
+content-type: text/event-stream; charset=utf-8
+cache-control: no-cache
+x-accel-buffering: no
+allow: POST, OPTIONS
+x-frame-options: DENY
+vary: Accept-Language
+content-language: es
+x-request-id: 30905ec3f3f340179647f1c770de7b6d
+x-content-type-options: nosniff
+referrer-policy: same-origin
+cross-origin-opener-policy: same-origin
+transfer-encoding: chunked
 
 event: inicio
 data: {"conversacion":1,"pregunta":1}
@@ -1669,7 +1670,7 @@ event: fin
 data: {"mensaje":4,"texto":"En 2026-10 gastasteis 593,76 €. ","graficos":[],"archivos":[],"propuestas":[],"cifras":[],"seguimiento":["¿Y en agosto?"],"motivo":"fin","uso":{"entrada":300,"salida":60,"cache":0,"vueltas":3,"modelos":["openai/gpt-oss-120b"],"ms":96}}
 ```
 
-Es la salida con el módulo entero, con las capas de los §5-§7: por eso sale un `titulo` y el `fin` trae ya `graficos`, `archivos`, `propuestas`, `cifras` y `seguimiento`. Un `200` con `Transfer-Encoding: chunked` y, dentro, los eventos en el orden del diagrama del §0: `inicio` con los ids, el paso de la *tool*, el texto en trozos, el título (es la primera pregunta) y `fin` con todo lo que la interfaz guarda junto a la respuesta. `Server: daphne`: es `runserver` con ASGI.
+Es la salida con el módulo entero, con las capas de los §5-§7: por eso sale un `titulo` y el `fin` trae ya `graficos`, `archivos`, `propuestas`, `cifras` y `seguimiento`. Un `200` con `Transfer-Encoding: chunked` y, dentro, los eventos en el orden del diagrama del §0: `inicio` con los ids, el paso de la *tool*, el texto en trozos, el título (es la primera pregunta) y `fin` con todo lo que la interfaz guarda junto a la respuesta. `server: uvicorn`: el servidor de desarrollo, el mismo que en producción (allí, dentro de gunicorn). uvicorn escribe los nombres de las *headers* en minúsculas; en HTTP no distinguen mayúsculas.
 
 ---
 
@@ -5331,7 +5332,7 @@ El asistente es un servicio de la app: cada persona tiene sus conversaciones en 
 |---|---|---|
 | Un archivo guardado a mitad de pregunta, referenciado solo en la respuesta | La pregunta se cancela y el CSV queda en el almacenamiento sin nada que lo borre | Ligarlo a la pregunta en cuanto existe (`ligar_archivo`) |
 | Un generador **síncrono** en la `StreamingHttpResponse` con ASGI | La respuesta llega entera al final (y un *warning* en el *log*) | Un generador asíncrono (`async def`) y el trabajo síncrono con `sync_to_async` |
-| Servir el chat con WSGI | Cada conversación abierta ocupa un *worker* de principio a fin | ASGI: daphne en desarrollo, uvicorn en producción |
+| Servir el chat con WSGI | Cada conversación abierta ocupa un *worker* de principio a fin | ASGI: uvicorn, en desarrollo y en producción |
 | Un `asyncio.Queue.put_nowait` desde otro hilo | Eventos que llegan tarde, desordenados o nunca | `loop.call_soon_threadsafe(cola.put_nowait, …)` |
 | Sin latidos | Un *proxy* corta la conexión a los 30-60 s de silencio, en mitad de una vuelta lenta | Un comentario SSE (`: latido`) cada 15 s |
 | Validar dentro del *stream* | Un error que debía ser `404` llega como evento dentro de un `200` | Todo lo comprobable, antes de devolver la `StreamingHttpResponse` |

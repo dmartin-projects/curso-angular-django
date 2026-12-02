@@ -136,7 +136,7 @@ Lo que tienes que ver:
 | `BroadcastChannel('auth')` | "Salir" en una pestaña cierra todas | Las demás siguen con un *access* válido hasta 10 minutos y luego fallan sin explicación |
 | `SIN_AUTH` (`HttpContext`) | El *refresh* y el *login* no pasan por la lógica de *refresh* | Bucle infinito: el 401 del *refresh* intenta refrescar |
 | `erroresInterceptor` + `ErrorApi` | Un único formato de error para toda la app | Cada pantalla interpreta `HttpErrorResponse` a su manera |
-| Ticket de un solo uso para el WebSocket | El JWT no viaja en la URL | El *access token* acaba en los *logs* de nginx, de Daphne y de cualquier *proxy* |
+| Ticket de un solo uso para el WebSocket | El JWT no viaja en la URL | El *access token* acaba en los *logs* de nginx, de uvicorn y de cualquier *proxy* |
 | *Retry* solo en GET (y en escrituras con `Idempotency-Key`) | Reintenta errores transitorios (502, 503) | Reintentar un POST puede **duplicar** el préstamo |
 | `withXhr()` | Eventos de progreso de subida | Con `fetch` (por defecto en Angular 22) la barra no avanza |
 
@@ -923,7 +923,7 @@ Para archivos grandes en S3, mejor que la API devuelva una ***presigned URL*** t
 
 ## 11. WebSocket de notificaciones
 
-Un WebSocket no lleva *headers* propios: el navegador no deja añadir `Authorization` al abrirlo. La salida fácil, el token en la URL (`?token=…`), lo deja en los *access logs* de nginx y de Daphne y en cualquier *proxy* intermedio: justo lo que el módulo 60 dice que no debe pasar con el *access*. Lo profesional es un **ticket de un solo uso**: un `POST` normal (con el *access*, por los *interceptors*) devuelve un valor aleatorio que vale una vez y unos segundos, y con él se abre el WebSocket.
+Un WebSocket no lleva *headers* propios: el navegador no deja añadir `Authorization` al abrirlo. La salida fácil, el token en la URL (`?token=…`), lo deja en los *access logs* de nginx y de uvicorn y en cualquier *proxy* intermedio: justo lo que el módulo 60 dice que no debe pasar con el *access*. Lo profesional es un **ticket de un solo uso**: un `POST` normal (con el *access*, por los *interceptors*) devuelve un valor aleatorio que vale una vez y unos segundos, y con él se abre el WebSocket.
 
 Los mensajes del *socket*, tipados en `core/notificaciones/interfaces/`:
 
@@ -959,7 +959,7 @@ export class NotificacionesWs {
 
   /**
    * Flujo de mensajes con reconexión automática. Cada conexión empieza pidiendo un ticket de un
-   * solo uso: el JWT nunca va en la URL (acabaría en los logs de nginx y de Daphne). El POST pasa
+   * solo uso: el JWT nunca va en la URL (acabaría en los logs de nginx y de uvicorn). El POST pasa
    * por los interceptors, así que, si el access ha caducado, se refresca antes de conectar.
    */
   readonly mensajes$: Observable<MensajeWs> = defer(() =>
@@ -2489,7 +2489,7 @@ export class NotificacionesWs {
 
   /**
    * Flujo de mensajes con reconexión automática. Cada conexión empieza pidiendo un ticket de un
-   * solo uso: el JWT nunca va en la URL (acabaría en los logs de nginx y de Daphne). El POST pasa
+   * solo uso: el JWT nunca va en la URL (acabaría en los logs de nginx y de uvicorn). El POST pasa
    * por los interceptors, así que, si el access ha caducado, se refresca antes de conectar.
    */
   readonly mensajes$: Observable<MensajeWs> = defer(() =>

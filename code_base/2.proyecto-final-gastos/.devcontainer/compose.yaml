@@ -8,14 +8,14 @@ services:
       context: .devcontainer # las rutas, desde la carpeta del primer archivo (la raíz del repo), no desde esta
       dockerfile: Dockerfile
     ports:
-      - "8000:8000" # Django (runserver / uvicorn)
+      - "8000:8000" # Django (uvicorn)
       - "4200:4200" # Angular (ng serve)
     environment:
       # puerto en localhost → servicio:puerto
       REENVIOS: >-
         5432:db:5432 6379:redis:6379 5672:rabbitmq:5672 15672:rabbitmq:15672 9000:s3:9000 9001:s3:9001
         1025:mailpit:1025 8025:mailpit:8025
-    command: ["reenviar-puertos"] # los reenvíos y a esperar: runserver, ng serve… los lanzas tú en la terminal
+    command: ["reenviar-puertos"] # los reenvíos y a esperar: uvicorn, ng serve… los lanzas tú en la terminal
     init: true
     volumes:
       - .:/workspace:cached # la raíz del repo (el directorio del proyecto de compose)

@@ -8,7 +8,7 @@
 >
 > **Documentación oficial:** [RFC 6749: OAuth 2.0](https://www.rfc-editor.org/rfc/rfc6749) · [RFC 6750: *Bearer tokens*](https://www.rfc-editor.org/rfc/rfc6750) · [RFC 7636: PKCE](https://www.rfc-editor.org/rfc/rfc7636) · [RFC 8252: OAuth para *native apps*](https://www.rfc-editor.org/rfc/rfc8252) · [RFC 9700: *OAuth 2.0 Security Best Current Practice*](https://www.rfc-editor.org/rfc/rfc9700) · [*draft* de OAuth 2.1](https://datatracker.ietf.org/doc/draft-ietf-oauth-v2-1/) · [RFC 10017: OAuth para aplicaciones de navegador](https://www.rfc-editor.org/rfc/rfc10017) · [RFC 7009: revocación](https://www.rfc-editor.org/rfc/rfc7009) · [RFC 7662: *introspection*](https://www.rfc-editor.org/rfc/rfc7662) · [RFC 8414: *metadata*](https://www.rfc-editor.org/rfc/rfc8414) · [RFC 8628: *device authorization grant*](https://www.rfc-editor.org/rfc/rfc8628) · [RFC 9207: el parámetro `iss`](https://www.rfc-editor.org/rfc/rfc9207) · [RFC 9068: JWT como *access token*](https://www.rfc-editor.org/rfc/rfc9068) · [RFC 9449: DPoP](https://www.rfc-editor.org/rfc/rfc9449) · [RFC 9126: PAR](https://www.rfc-editor.org/rfc/rfc9126) · [OpenID Connect Core 1.0](https://openid.net/specs/openid-connect-core-1_0.html) · [OpenID Connect Discovery 1.0](https://openid.net/specs/openid-connect-discovery-1_0.html) · [django-oauth-toolkit](https://django-oauth-toolkit.readthedocs.io/en/latest/) · [oauthlib](https://oauthlib.readthedocs.io/en/latest/) · [PyJWT](https://pyjwt.readthedocs.io/en/stable/)
 >
-> **Versiones (comprobadas en octubre de 2026):** django-oauth-toolkit 3.4.1 (oauthlib 4.0.0, jwcrypto 1.6.1), PyJWT 2.15, Django 6.1, DRF 3.18. OAuth 2.1 sigue siendo un *Internet-Draft* (`draft-ietf-oauth-v2-1-17`, 31 de octubre de 2026, comprobado en noviembre); el de aplicaciones de navegador se publicó como **RFC 10017** en agosto de 2026.
+> **Versiones (comprobadas en octubre de 2026):** django-oauth-toolkit 3.4.1 (oauthlib 4.0.1, jwcrypto 1.6.1), PyJWT 2.15, Django 6.1, DRF 3.18. OAuth 2.1 sigue siendo un *Internet-Draft* (`draft-ietf-oauth-v2-1-17`, 31 de octubre de 2026, comprobado en noviembre); el de aplicaciones de navegador se publicó como **RFC 10017** en agosto de 2026.
 
 ---
 
@@ -243,7 +243,7 @@ Todo eso, en Gastos, está activado (§13), con los *gates* `COMPLIANT_BCP_RFC97
 
 ### 2.1 *Authorization code* + PKCE, paso a paso
 
-El único flujo para que un usuario dé acceso a una aplicación. Así lo hace `gastos-cli` contra Gastos (§16); las URLs y respuestas son las de una ejecución real contra el `runserver` de desarrollo:
+El único flujo para que un usuario dé acceso a una aplicación. Así lo hace `gastos-cli` contra Gastos (§16); las URLs y respuestas son las de una ejecución real contra el servidor de desarrollo (uvicorn):
 
 ![El authorization code con PKCE y OIDC mensaje a mensaje: el cliente genera state, nonce y verifier; el navegador pide /authorize; login y consentimiento; vuelta con code, state e iss; el cliente comprueba state e iss, canjea el code con el verifier, valida el ID token y llama a la API](img/90-pkce.svg)
 
@@ -745,6 +745,8 @@ En Gastos esa intersección está en el **dominio** (`Actor.limitado_a`, §11), 
 
 Criterios: **¿necesitas SSO con empresas?** (SAML, SCIM —*System for Cross-domain Identity Management*—: un SaaS o Keycloak te ahorran meses); **¿cuántos usuarios y cuánto cuesta cada uno?**; **¿quién lo opera?** (un *identity provider* caído es tu aplicación caída); **¿dónde deben estar los datos?** (RGPD, residencia); **¿cuánto control necesitas sobre la experiencia?** Para *Gastos* (un producto pequeño, un equipo que entiende Django), una librería es la decisión razonable, y además el objetivo del curso es entender cada pieza. En una empresa con cien aplicaciones internas, lo normal es un *identity provider* central (Entra, Okta, Keycloak).
 
+> 🔎 **Lo que cuesta de verdad la opción «librería»: las actualizaciones de seguridad son tuyas.** Un ejemplo de este mismo curso: oauthlib 4.0.1 corrige una vulnerabilidad del *device flow* (al canjear un `device_code` no se comprobaba a qué cliente pertenecía) y, para hacerlo, pide al validador un método nuevo, `validate_device_code`, y devuelve un campo más al pedir el código. django-oauth-toolkit 3.4.1 todavía no sabe ninguna de las dos cosas: con la versión segura de oauthlib, el *device flow* da un error 500. Hay tres salidas: quedarte en la versión vulnerable hasta que DOT se actualice (una ventana abierta durante semanas), cambiar de librería (reescribir el servidor de autorización), o **escribir tú el puente**: implementar el método en el validador (es el punto de extensión que DOT ofrece para eso) y adaptar la respuesta, con tests que fijen el comportamiento y una nota para retirarlo cuando DOT lo traiga. Es lo que hace la solución del ejercicio 3, y es lo habitual en una empresa que mantiene su propio servidor de autorización. Con un *identity provider* (Keycloak, Cognito, Auth0…), ese trabajo lo hace su equipo, y tú solo validas los *tokens* que emite. Por eso, en cuanto hay varias aplicaciones o datos sensibles, la balanza suele inclinarse por un *identity provider*; para aprender, y para un producto pequeño con un equipo que entiende cada pieza, la librería sigue siendo razonable.
+
 ### 8.2 SSO empresarial: SAML 2.0 y OIDC
 
 **SAML 2.0** (2005) es el estándar histórico de *single sign-on* corporativo: aserciones XML firmadas, enviadas por el navegador (POST o *redirect binding*) del *Identity Provider* (IdP) al *Service Provider* (SP). Sigue siendo el que piden muchas empresas para conectar su Entra ID u Okta con un SaaS. **OIDC** hace lo mismo con JSON y JWT, encima de OAuth, y además sirve para apps móviles y APIs. Lo moderno es OIDC; un SaaS B2B acaba ofreciendo los dos (y **SCIM**, RFC 7644, para que la empresa dé de alta y de baja usuarios automáticamente).
@@ -913,7 +915,7 @@ diff --git a/backend/config/settings/test.py b/backend/config/settings/test.py
 diff --git a/backend/config/settings/e2e.py b/backend/config/settings/e2e.py
 --- a/backend/config/settings/e2e.py
 +++ b/backend/config/settings/e2e.py
-@@ -5,4 +5,5 @@ DJANGO_SETTINGS_MODULE=config.settings.e2e uv run python manage.py runserver 800
+@@ -5,4 +5,5 @@ DJANGO_SETTINGS_MODULE=config.settings.e2e uv run uvicorn config.asgi:applicatio
  
  from core.infrastructure.security.claves_jwt import nueva_clave_privada, publica_de
 +from oauth.infrastructure.crypto.claves import nueva_clave_pem
@@ -3288,7 +3290,7 @@ Recorrido, en el orden del flujo:
 - **`access_token()`**: cada orden pide uno nuevo con el *refresh token* y **guarda el nuevo** (rota). Si el servidor dice `invalid_grant` (caducado, revocado, o la familia cayó por reutilización), borra el local y pide `login`. Es el precio de la rotación sin periodo de gracia: dos órdenes a la vez (un bucle con `&`, un `cron` y otra a mano) leerían el mismo *refresh token*, y el segundo canje parecería un robo y revocaría la familia. Por eso leer-canjear-guardar va bajo un cerrojo de archivo (`_de_uno_en_uno`: `flock`, o `msvcrt` en Windows), que el sistema suelta solo si el proceso muere. Lo prueba `test_dos_ordenes_a_la_vez_no_revocan_la_sesion`, con tres hilos.
 - **`logout()`**: revoca el *refresh token* en el servidor (RFC 7009) antes de borrarlo: borrarlo solo de aquí dejaría vivo uno que pudo copiarse.
 
-Ejecución real contra el `runserver` de desarrollo (en el contenedor del curso no hay llavero; los valores aleatorios de la URL y la ruta, recortados):
+Ejecución real contra el servidor de desarrollo (uvicorn) (en el contenedor del curso no hay llavero; los valores aleatorios de la URL y la ruta, recortados):
 
 ```bash
 uv run cli/gastos_cli.py login        # se abre el navegador: entras con demo@example.com y pulsas «Permitir»
@@ -6854,7 +6856,49 @@ class PedirCodigoView(dot.DeviceAuthorizationView):
             if not pedidos or not pedidos <= set(ScopesPorCliente().get_available_scopes(application=aplicacion)):
                 return JsonResponse({"error": "invalid_scope"}, status=400)
         return super().post(request, *args, **kwargs)
+
+    def create_device_authorization_response(self, request):
+        # oauthlib (desde la 4.0.1) añade "scope" a esta respuesta, y DOT 3.4 construye con ella su DeviceCodeResponse,
+        # que solo tiene los campos del RFC 8628 (§3.2: device_code, user_code, verification_uri…, sin scope): con uno
+        # de más, TypeError y un 500. Se quita aquí; el scope pedido ya se guarda aparte, en el DeviceGrant
+        cabeceras, respuesta, estado = super().create_device_authorization_response(request)
+        if estado == 200 and isinstance(respuesta, dict):
+            respuesta.pop("scope", None)
+        return cabeceras, respuesta, estado
 ```
+
+Al canjear el código, oauthlib (desde la 4.0.1) le pide al validador en qué punto está el `device_code` y para quién es: `validate_device_code`. DOT 3.4 no lo trae, así que va en `ValidadorGastos`. Sin esa comprobación, otro dispositivo público que conociera un `device_code` ya aprobado se llevaría los *tokens* (el test `test_el_device_code_de_un_cliente_no_lo_canjea_otro` lo comprueba):
+
+```python
+# oauth/infrastructure/server/validador_gastos.py (dentro de ValidadorGastos; arriba:
+# from oauth2_provider.models import get_device_grant_model
+# from oauthlib.oauth2.rfc8628.grant_types.device_code import DeviceCodeGrant)
+    def validate_device_code(self, client_id, code, request, *args, **kwargs):
+        """Device flow (RFC 8628 §3.5): en qué punto está el device_code, y solo para el cliente al que se dio.
+
+        oauthlib lo pide desde la 4.0.1 al canjear el código, y django-oauth-toolkit 3.4 aún no lo trae. Además de dar
+        el estado, rellena el usuario y los scopes del token con los de la concesión que la persona aprobó.
+        Retirar cuando una versión de django-oauth-toolkit lo implemente (y quitar con él el pop("scope") de
+        PedirCodigoView): el test de que otro cliente no canjea el código debe seguir pasando sin él.
+        """
+        concesion = get_device_grant_model().objects.filter(device_code=code, client_id=client_id).first()
+        if concesion is None:
+            return None  # desconocido, o de OTRO cliente: invalid_grant
+        if concesion.status == concesion.AUTHORIZATION_PENDING and concesion.is_expired():
+            return DeviceCodeGrant.DEVICE_CODE_EXPIRED
+        estado = {
+            concesion.AUTHORIZED: DeviceCodeGrant.DEVICE_CODE_AUTHORIZED,
+            concesion.AUTHORIZATION_PENDING: DeviceCodeGrant.DEVICE_CODE_PENDING,
+            concesion.DENIED: DeviceCodeGrant.DEVICE_CODE_DENIED,
+            concesion.EXPIRED: DeviceCodeGrant.DEVICE_CODE_EXPIRED,
+        }.get(concesion.status)
+        if estado == DeviceCodeGrant.DEVICE_CODE_AUTHORIZED:
+            request.user = concesion.user
+            request.scopes = concesion.scope.split()
+        return estado
+```
+
+Y en `PedirCodigoView`, la respuesta de oauthlib trae `scope`, un campo que el RFC 8628 no define en esa respuesta y que la `DeviceCodeResponse` de DOT no acepta: `create_device_authorization_response` (arriba) lo quita.
 
 ```python
 # oauth/infrastructure/web/views/token_view.py — el token endpoint, con la consulta del dispositivo del RFC 8628 (ejercicio 3 del módulo 90)
@@ -7455,7 +7499,7 @@ def test_login_desde_un_dispositivo_errores(errores, mensaje):
     assert esperas == ([5, 10] if errores[0] == "slow_down" else [5, 5])
 ```
 
-Ejecución real contra el `runserver` de desarrollo (la persona, desde otro equipo; ruta recortada):
+Ejecución real contra el servidor de desarrollo (uvicorn) (la persona, desde otro equipo; ruta recortada):
 
 ```bash
 uv run python manage.py crear_cliente_oauth "Gastos CLI (dispositivo)" --tipo dispositivo \

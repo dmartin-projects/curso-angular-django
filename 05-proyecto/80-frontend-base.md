@@ -3566,7 +3566,7 @@ export default class Categorias {
 ```bash
 # terminal 1 (backend): la infraestructura (módulo 71), datos de ejemplo (módulo 72 §7), API + WebSocket
 docker compose up -d
-cd backend && uv run python manage.py seed && uv run python manage.py runserver 0.0.0.0:8000
+cd backend && uv run python manage.py seed && uv run uvicorn config.asgi:application --reload --host 0.0.0.0 --port 8000
 # terminal 2
 cd frontend && npx ng serve --host 0.0.0.0   # http://localhost:4200 (con el proxy hacia :8000)
 ```

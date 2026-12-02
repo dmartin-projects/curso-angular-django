@@ -2253,7 +2253,7 @@ Y un comando para probar a mano: pide un *token* como lo pide Django y lo escrib
 #   TOKEN=$(uv run python manage.py token_de_servicio https://maquetador.gastos.internal maquetador:maquetar)
 #   grpcurl -plaintext -H "authorization: Bearer $TOKEN" maquetador:50051 list
 # Lo pide como lo pide Django (ITokenDeServicio: private_key_jwt al token endpoint de OAUTH_TOKEN_URL_INTERNA, con
-# runserver arrancado). Por stdout solo el token (para $(…)); por stderr, sus claims, sin la firma.
+# uvicorn arrancado). Por stdout solo el token (para $(…)); por stderr, sus claims, sin la firma.
 import json
 
 import jwt
@@ -2626,7 +2626,7 @@ index 95c8533..ddaf771 100644
  MAQUETADOR_DIRECCION=127.0.0.1:50051
 -# El que manda Django (backend/.env: el mismo valor). Fuera de desarrollo, el servicio no arranca con este
 -MAQUETADOR_SECRETO=desarrollo-no-es-un-secreto
-+# Módulo 119: quién puede llamar, un JWT de servicio del authorization server de Django (runserver en el 8000). El
++# Módulo 119: quién puede llamar, un JWT de servicio del authorization server de Django (uvicorn en el 8000). El
 +# emisor es el `iss` exacto (OAUTH_ISSUER de Django); sus claves públicas, de su JWKS
 +MAQUETADOR_EMISOR=http://localhost:8000/api/oauth
 +MAQUETADOR_JWKS_URL=http://localhost:8000/api/oauth/.well-known/jwks.json
@@ -7134,7 +7134,7 @@ diff --git a/compose.servicios.yaml b/compose.servicios.yaml
 -# grpcurl, desde otro contenedor de la misma red (reflection, solo aquí, y también pide el secreto):
 +# Y además, quién llama (módulo 119): cada llamada lleva un JWT de servicio de gastos-backend (`aud` el del maquetador,
 +# scope maquetador:maquetar), y el maquetador lo comprueba con el JWKS del authorization server de Django, que pide a
-+# `dev` por esta misma red (runserver 0.0.0.0:8000; dev.py admite el host `dev`). Sin TLS, el token va en claro por la
++# `dev` por esta misma red (uvicorn en 0.0.0.0:8000; dev.py admite el host `dev`). Sin TLS, el token va en claro por la
 +# red interna hasta el mTLS del 120: hasta entonces el maquetador no está en compose.prod.yaml, y prod.py no deja usarlo.
 +# grpcurl, desde otro contenedor de la misma red (reflection, solo aquí, y también pide un token):
 +#   TOKEN=$(cd backend && uv run python manage.py token_de_servicio https://maquetador.gastos.internal maquetador:maquetar)
@@ -7155,7 +7155,7 @@ diff --git a/compose.servicios.yaml b/compose.servicios.yaml
      expose: ["50051"] # documenta el puerto; no lo publica
 ```
 
-**`runserver 0.0.0.0:8000`** en `dev`: con `127.0.0.1`, el contenedor del maquetador no llegaría al JWKS.
+**uvicorn con `--host 0.0.0.0`** en `dev`: con `127.0.0.1`, el contenedor del maquetador no llegaría al JWKS.
 
 ## 12. El CI
 
@@ -7209,7 +7209,7 @@ uv run python manage.py crear_cliente_oauth "Gastos (backend)" --tipo servicio -
   --scopes "maquetador:maquetar estadisticas:informes" \
   --audiencia https://maquetador.gastos.internal=maquetador:maquetar \
   --audiencia https://estadisticas.gastos.internal=estadisticas:informes --jwks gastos-backend.jwks.json
-uv run python manage.py runserver 0.0.0.0:8000                            # el AS (y Django)
+uv run uvicorn config.asgi:application --reload --host 0.0.0.0 --port 8000   # el AS (y Django)
 ```
 
 `generar_clave_de_servicio` y `crear_cliente_oauth` se ejecutan **una vez**. Si repites el primero, añade otra `GASTOS_BACKEND_CLAVE_OAUTH` al `.env` (y gana la última) y reescribe el JWKS, pero el segundo falla porque el cliente ya existe: Django firmará con una clave que el AS no tiene, y todo será `invalid_client` (en el *log* del servidor, `clave no registrada`). Para empezar de cero: borra del `.env` las líneas `GASTOS_BACKEND_CLAVE_OAUTH` que sobran (deja la última, la del JWKS nuevo), borra el cliente y vuelve a registrarlo con el comando de arriba:
@@ -7235,11 +7235,11 @@ $ TOKEN=$(uv run python manage.py token_de_servicio https://maquetador.gastos.in
 
 Un *script* de laboratorio (no es del repositorio) que manda al *token endpoint* de verdad una aserción buena, la misma otra vez y varias que no valen:
 
-> 📁 **Dónde:** `~/cursos/labs/119-jwt/aserciones.py`. Se ejecuta desde `backend/` con la clave de `gastos-backend` en el entorno (`set -a; . ./.env; set +a`) y `runserver` en marcha.
+> 📁 **Dónde:** `~/cursos/labs/119-jwt/aserciones.py`. Se ejecuta desde `backend/` con la clave de `gastos-backend` en el entorno (`set -a; . ./.env; set +a`) y uvicorn en marcha.
 
 ```python
-# Lab del 119: el token endpoint de verdad (runserver) con aserciones buenas y malas (private_key_jwt).
-# Desde backend/, con runserver en marcha: set -a; . ./.env; set +a; uv run python ~/cursos/labs/119-jwt/aserciones.py
+# Lab del 119: el token endpoint de verdad (uvicorn) con aserciones buenas y malas (private_key_jwt).
+# Desde backend/, con uvicorn en marcha: set -a; . ./.env; set +a; uv run python ~/cursos/labs/119-jwt/aserciones.py
 import os
 import time
 import uuid
@@ -7306,9 +7306,9 @@ En `maquetador/` (`cp .env.example .env`: emisor y JWKS de `localhost:8000`):
 uv run python -m maquetador.grpc
 ```
 
-Y Django contra él: `INFORMES_MAQUETADOR=grpc uv run python manage.py runserver 0.0.0.0:8000`. La vista previa funciona como en el 118, ahora con un JWT en cada llamada.
+Y Django contra él: `INFORMES_MAQUETADOR=grpc uv run uvicorn config.asgi:application --reload --host 0.0.0.0 --port 8000`. La vista previa funciona como en el 118, ahora con un JWT en cada llamada.
 
-Para `grpcurl` (y para `curl` en §13.4), dos *tokens* de `gastos-backend`, uno por audiencia, pedidos como los pide Django. Desde `maquetador/`, con `runserver` en marcha:
+Para `grpcurl` (y para `curl` en §13.4), dos *tokens* de `gastos-backend`, uno por audiencia, pedidos como los pide Django. Desde `maquetador/`, con uvicorn en marcha:
 
 ```bash
 TOKEN_DEL_MAQUETADOR=$(cd ../backend && uv run python manage.py token_de_servicio https://maquetador.gastos.internal maquetador:maquetar 2>/dev/null)
@@ -7402,13 +7402,13 @@ El *token* del maquetador no vale aquí (401 `invalid_token`), el de estadístic
 
 ### 13.5 El informe con la sección, y sin ella
 
-Con `INFORMES_ESTADISTICAS_URL=http://localhost:8100` en Django, el informe del día 1 (o el bajo demanda) lleva la sección. Para verla sin esperar al día 1, un *script* de laboratorio (no es del repositorio) pide la sección con el *adapter* de verdad (`container.estadisticas()`, que pide su *token* al AS de `runserver`), la pinta con el *adapter* local del PDF e imprime el texto de la sección:
+Con `INFORMES_ESTADISTICAS_URL=http://localhost:8100` en Django, el informe del día 1 (o el bajo demanda) lleva la sección. Para verla sin esperar al día 1, un *script* de laboratorio (no es del repositorio) pide la sección con el *adapter* de verdad (`container.estadisticas()`, que pide su *token* al AS, servido por uvicorn), la pinta con el *adapter* local del PDF e imprime el texto de la sección:
 
 > 📁 **Dónde:** `~/cursos/labs/119-jwt/informe_con_estadisticas.py`, ejecutado desde `backend/` con `INFORMES_ESTADISTICAS_URL=http://localhost:8100 uv run python manage.py shell < ~/cursos/labs/119-jwt/informe_con_estadisticas.py`.
 
 ```python
 # Lab del 119: la sección de estadísticas del informe, contra estadísticas y el authorization server de verdad.
-# Desde backend/ (runserver en el 8000, estadísticas en el 8100):
+# Desde backend/ (uvicorn en el 8000, estadísticas en el 8100):
 #   INFORMES_ESTADISTICAS_URL=http://localhost:8100 uv run python manage.py shell < ~/cursos/labs/119-jwt/informe_con_estadisticas.py
 from dataclasses import replace
 from decimal import Decimal
@@ -7487,7 +7487,7 @@ Los 4 *skipped* del *backend* son los de siempre (*cassettes* y Kafka).
 - **Con `SECURE_SSL_REDIRECT`, una petición por HTTP a `web:8000` recibe un 301** (no pasa por Caddy, así que no trae `X-Forwarded-Proto`): el *token endpoint* y el JWKS del AS darían `301 https://web:8000/…` a los servicios. Por eso están en `SECURE_REDIRECT_EXEMPT`, y el test pasa cada ruta por el `SecurityMiddleware` (200 las internas, 301 el resto).
 - **pact-python 4.2**: con el *mock server* servido, un `Pact` no admite más interacciones; y el *verifier* compara el *host* de la URL con el suyo.
 
-**Sin comprobar aquí**: el maquetador **como contenedor** pidiendo el JWKS a `dev:8000` (la imagen no se reconstruyó; sí el maquetador como proceso contra `runserver`), una traza de punta a punta en un *collector*, y el CI en GitHub (se ejecutaron sus pasos a mano: suites, `git diff` del contrato y del código generado, buf).
+**Sin comprobar aquí**: el maquetador **como contenedor** pidiendo el JWKS a `dev:8000` (la imagen no se reconstruyó; sí el maquetador como proceso contra uvicorn), una traza de punta a punta en un *collector*, y el CI en GitHub (se ejecutaron sus pasos a mano: suites, `git diff` del contrato y del código generado, buf).
 
 ## 15. Qué cambiaría en una empresa
 

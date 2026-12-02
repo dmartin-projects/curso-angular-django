@@ -4390,7 +4390,7 @@ index 47af6b1..f53fe73 100644
 Es la forma normal de trabajar. En `dev`, una terminal para el maquetador (§7.6) y otra para Django:
 
 ```bash
-cd backend && INFORMES_MAQUETADOR=grpc uv run python manage.py runserver 0.0.0.0:8000
+cd backend && INFORMES_MAQUETADOR=grpc uv run uvicorn config.asgi:application --reload --host 0.0.0.0 --port 8000
 ```
 
 `MAQUETADOR_GRPC_DESTINO` vale `localhost:50051` por defecto, y `MAQUETADOR_SECRETO` sale del `.env` (el mismo valor que el del maquetador). Con la sesión iniciada en Angular (o con el JWT de un usuario en `curl`), `GET /api/v1/hogares/<id>/informes/<AAAA-MM>/vista-previa/` devuelve el PDF. Para el *worker*, lo mismo: `INFORMES_MAQUETADOR=grpc uv run celery -A config worker -l info -Q default,ocr`. Para el PDF del día 1 o el bajo demanda no cambia nada más: es el mismo *use case* con otro *adapter*.
@@ -4432,7 +4432,7 @@ grpc.reflection.v1alpha.ServerReflection
 Y Django, en `dev`, contra el contenedor:
 
 ```bash
-cd backend && INFORMES_MAQUETADOR=grpc MAQUETADOR_GRPC_DESTINO=maquetador:50051 uv run python manage.py runserver 0.0.0.0:8000
+cd backend && INFORMES_MAQUETADOR=grpc MAQUETADOR_GRPC_DESTINO=maquetador:50051 uv run uvicorn config.asgi:application --reload --host 0.0.0.0 --port 8000
 ```
 
 La vista previa (§14.1) devuelve el PDF. El maquetador no escribe una línea por llamada (`docker logs gastos-dev-maquetador-1` solo tiene `Maquetador escuchando en el puerto 50051 (reflection: True)`), así que, para ver que responde el contenedor, páralo desde el Mac (`docker compose -f compose.yaml -f compose.servicios.yaml stop maquetador`) y repite la vista previa: `503` con `Retry-After: 30`.

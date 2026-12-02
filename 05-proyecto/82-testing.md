@@ -1117,7 +1117,7 @@ Los E2E corren contra **el *backend* de verdad** (Django, PostgreSQL, Tesseract,
 # config/settings/e2e.py
 """Backend para las pruebas de punta a punta (Playwright, módulo 82): todo en un proceso, sin servicios externos.
 
-DJANGO_SETTINGS_MODULE=config.settings.e2e uv run python manage.py runserver 8000
+DJANGO_SETTINGS_MODULE=config.settings.e2e uv run uvicorn config.asgi:application --port 8000
 """
 
 from .base import *  # noqa: F403
@@ -1130,7 +1130,7 @@ DATABASES["default"]["NAME"] = env("E2E_DB_NAME", default="gastos_e2e")
 STORAGES["default"] = {"BACKEND": "django.core.files.storage.FileSystemStorage"}
 MEDIA_ROOT = BASE_DIR / "media-e2e"
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
-CHANNEL_LAYERS = {"default": {"BACKEND": "channels.layers.InMemoryChannelLayer"}}  # un solo proceso (daphne)
+CHANNEL_LAYERS = {"default": {"BACKEND": "channels.layers.InMemoryChannelLayer"}}  # un solo proceso (uvicorn)
 CELERY_TASK_ALWAYS_EAGER = True  # las tareas se ejecutan al encolarlas (en on_commit, tras responder)
 CELERY_TASK_EAGER_PROPAGATES = False
 # Con "eager" no hay countdown: la tarea agrupada se ejecutaría al PRINCIPIO de la ventana y los cambios
@@ -1155,7 +1155,7 @@ REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {
 |---|---|---|---|
 | Tareas Celery | *Worker* + RabbitMQ | `ALWAYS_EAGER` | Se ejecutan en el mismo proceso, justo tras el `on_commit` |
 | Tareas `django.tasks` (*emails*) | `db_worker` | `ImmediateBackend` | Ídem |
-| *Channel layer* | Redis | En memoria | Un solo proceso (`runserver` con Daphne) |
+| *Channel layer* | Redis | En memoria | Un solo proceso (uvicorn) |
 | *Cache* | Redis | En memoria (`LocMemCache`) | Un solo proceso |
 | Resultados de Celery | Redis | Redis | El *chord* los necesita también en *eager* |
 | Archivos | S3/R2 con URLs firmadas | Disco, servidos por Django | Sin credenciales |
@@ -1214,7 +1214,7 @@ urlpatterns = [
 
 La "IA" habla el mismo protocolo que la de verdad (Chat Completions, módulo 74): el cliente de IA **no sabe** que está en un test. Solo cambia `IA_BASE_URL`.
 
-`correos` es la otra pieza falsa. Con el *backend* de email `locmem`, Django guarda cada correo en la lista `mail.outbox` del proceso, y el `runserver` del E2E es **un solo proceso**: la *task* que envía el email corre en él (`ImmediateBackend`). La *view* enseña esa lista, y el E2E del registro saca de ahí el enlace, como lo haría la persona desde su buzón. Como `ia_falsa`, solo existe en `config.urls_e2e`.
+`correos` es la otra pieza falsa. Con el *backend* de email `locmem`, Django guarda cada correo en la lista `mail.outbox` del proceso, y el uvicorn del E2E es **un solo proceso**: la *task* que envía el email corre en él (`ImmediateBackend`). La *view* enseña esa lista, y el E2E del registro saca de ahí el enlace, como lo haría la persona desde su buzón. Como `ia_falsa`, solo existe en `config.urls_e2e`.
 
 ```python
 # core/management/commands/preparar_e2e.py
@@ -1325,7 +1325,7 @@ export default defineConfig({
   webServer: [
     {
       command:
-        'uv run python manage.py preparar_e2e && uv run python manage.py runserver 8000 --noreload',
+        'uv run python manage.py preparar_e2e && uv run uvicorn config.asgi:application --port 8000',
       cwd: '../backend',
       env: { DJANGO_SETTINGS_MODULE: 'config.settings.e2e' },
       url: 'http://localhost:8000/health/live/',
@@ -1703,7 +1703,7 @@ El `ci.yml` del módulo 66 ya tiene los *jobs* `backend` (con `--cov-fail-under=
 
       - name: Playwright
         working-directory: frontend
-        run: npx playwright test               # arranca runserver (con preparar_e2e) y ng serve él solo
+        run: npx playwright test               # arranca uvicorn (con preparar_e2e) y ng serve él solo
 
       - name: Informe y trazas si algo falla
         if: failure()
@@ -2123,7 +2123,7 @@ export default defineConfig({
   webServer: indices.flatMap((i) => [
     {
       // --crear-bd: crea gastos_e2e_i si no existe y migra; después, datos conocidos
-      command: `uv run python manage.py preparar_e2e --crear-bd && uv run python manage.py runserver ${8000 + i} --noreload`,
+      command: `uv run python manage.py preparar_e2e --crear-bd && uv run uvicorn config.asgi:application --port ${8000 + i}`,
       cwd: '../backend',
       env: {
         DJANGO_SETTINGS_MODULE: 'config.settings.e2e',

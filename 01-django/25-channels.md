@@ -190,13 +190,14 @@ cliente ─▶ ASGI ───┤
 ## 3. Instalación y configuración
 
 ```bash
-uv add "channels[daphne]" channels-redis
+uv add channels channels-redis
+uv add --dev daphne    # solo para los tests: channels.testing lo importa (§8)
 docker compose up -d redis
 ```
 
 ```python
 # base.py
-INSTALLED_APPS = ["daphne", *DJANGO_APPS, "channels", ...]   # daphne el primero: runserver pasa a ser ASGI
+INSTALLED_APPS = [*DJANGO_APPS, "channels", ...]
 
 ASGI_APPLICATION = "config.asgi.application"
 
@@ -211,7 +212,20 @@ CHANNEL_LAYERS = {
 }
 ```
 
-Daphne es el servidor ASGI del proyecto Channels. Aquí solo sirve para que **`runserver`** hable WebSocket en desarrollo, con su recarga automática. En producción sigue gunicorn + uvicorn (módulos 24 y 64), que también sirve WebSockets.
+**El servidor de desarrollo es uvicorn, el mismo que en producción** (allí, dentro de gunicorn: módulos 24 y 64). `runserver` es WSGI y no habla WebSocket, así que desde aquí la biblioteca se arranca como en el módulo 24:
+
+```bash
+DJANGO_SETTINGS_MODULE=config.settings.dev uv run uvicorn config.asgi:application --reload --host 0.0.0.0 --port 8000
+```
+
+- `--reload`: vigila los `.py` y reinicia el proceso al guardar, como `runserver`. Solo en desarrollo.
+- `--host 0.0.0.0`: escucha en todas las interfaces, para que el navegador del Mac llegue al contenedor de desarrollo; por defecto, `127.0.0.1` (solo desde dentro). `--port 8000`: el de siempre.
+- `DJANGO_SETTINGS_MODULE=config.settings.dev`: uvicorn no pasa por `manage.py`, y `asgi.py` usa `prod` por defecto (módulo 24).
+- uvicorn no ejecuta los *system checks* al arrancar, como hace `runserver`: los ejecutan `manage.py check` y `migrate`.
+
+¿Y daphne? Es el servidor ASGI del proyecto Channels: con `"daphne"` el primero en `INSTALLED_APPS`, `runserver` pasa a ser ASGI. Funciona, pero es el más antiguo de los servidores ASGI, arrastra Twisted (una dependencia grande, con sus propios avisos de seguridad) y deja un servidor en desarrollo y otro en producción. Con uvicorn, lo que pruebas en local es lo que se despliega. Hay alternativas igual de válidas que sirven el mismo `config.asgi:application`: granian (escrito en Rust) e hypercorn (con HTTP/2 y HTTP/3).
+
+> `channels.testing` (el `WebsocketCommunicator` de los *tests*, §8) importa daphne al cargarse. Por eso daphne va en el grupo `dev`: solo para los *tests*, fuera de `INSTALLED_APPS` y de la imagen de producción. Y por eso el laboratorio del §0 usa `channels[daphne]`.
 
 > ⚠️ **redis-py 8 y `channels_redis` (octubre de 2026).** redis-py 8.0 cambió el `socket_timeout` por defecto de "sin límite" a **5 segundos**, justo lo que espera `channels_redis` en su `BZPOPMIN` bloqueante. En un WebSocket que no recibe mensajes, la lectura del *socket* caduca a la vez que el comando: salta `redis.exceptions.TimeoutError: Timeout reading from…`, el *consumer* muere y el navegador ve la conexión cerrarse cada 5 s (con reconexión automática, como en el módulo 81, solo se nota en los *logs*). Por eso `hosts` va en forma de diccionario con un `socket_timeout` mayor que 5 (la alternativa es fijar `redis<8`). Ver el [*issue* #422 de `channels_redis`](https://github.com/django/channels_redis/issues/422). Afecta igual a la configuración de producción (módulo 83).
 
@@ -227,8 +241,15 @@ django_asgi_app = get_asgi_application()  # ⚠️ ANTES de importar consumers (
 from channels.auth import AuthMiddlewareStack  # noqa: E402
 from channels.routing import ProtocolTypeRouter, URLRouter  # noqa: E402
 from channels.security.websocket import AllowedHostsOriginValidator  # noqa: E402
+from django.conf import settings  # noqa: E402
+from django.contrib.staticfiles.handlers import ASGIStaticFilesHandler  # noqa: E402
 
 from notificaciones.routing import websocket_urlpatterns  # noqa: E402
+
+if settings.DEBUG:
+    # Desarrollo: uvicorn sirve los estáticos de las apps (admin, DRF) sin collectstatic, como runserver.
+    # Antes que WhiteNoise, que bajo ASGI los envía con un iterador síncrono (y Django avisa en cada archivo)
+    django_asgi_app = ASGIStaticFilesHandler(django_asgi_app)
 
 application = ProtocolTypeRouter(
     {
@@ -240,6 +261,8 @@ application = ProtocolTypeRouter(
     }
 )
 ```
+
+**Los estáticos en desarrollo.** `runserver` sirve los *static files* de las apps (el CSS del admin, el de la API navegable) sin `collectstatic`; uvicorn no sabe nada de Django. `ASGIStaticFilesHandler` hace lo mismo como capa ASGI: atiende `/static/…` buscando en las apps (con los *finders*) y pasa el resto a Django. Va solo con `DEBUG`: en producción, `collectstatic` y WhiteNoise (módulo 20). WhiteNoise también los encontraría en desarrollo, pero bajo ASGI los envía con un iterador síncrono y Django avisa en cada archivo (*"StreamingHttpResponse must consume synchronous iterators…"*); el *handler* los envía de forma asíncrona.
 
 `AllowedHostsOriginValidator` compara el *host* de la *header* `Origin` (la página que abre el socket) con `ALLOWED_HOSTS`. Los navegadores no aplican CORS a los WebSockets y sí envían la *cookie*: sin esto, cualquier web podría abrir el socket con la sesión de tu usuario.
 
@@ -302,7 +325,7 @@ websocket_urlpatterns = [
 ]
 ```
 
-> 🔎 **Comprobado** (Channels 4.3 con daphne): si el *consumer* llama a `close(code=4401)` **antes** de `accept()`, el servidor rechaza el *handshake* con un HTTP 403 y el navegador solo ve un cierre con código `1006` (anormal): no puede distinguir "no autenticado" de "servidor caído". Aceptando primero, el cliente recibe el `4401` y puede reaccionar (pedir un token nuevo en vez de reintentar a ciegas).
+> 🔎 **Comprobado** (Channels 4.3 con uvicorn): si el *consumer* llama a `close(code=4401)` **antes** de `accept()`, el servidor rechaza el *handshake* con un HTTP 403 y el navegador solo ve un cierre con código `1006` (anormal): no puede distinguir "no autenticado" de "servidor caído". Aceptando primero, el cliente recibe el `4401` y puede reaccionar (pedir un token nuevo en vez de reintentar a ciegas).
 
 - `self.scope` es el equivalente a `request`: usuario, URL, *headers*, *query string*.
 - `self.channel_name` identifica la conexión concreta en la *channel layer*.
@@ -316,7 +339,7 @@ websocket_urlpatterns = [
 
 ### Con JWT (lo habitual con una SPA)
 
-El navegador **no permite añadir *headers*** (`Authorization`) al abrir un WebSocket. Quedan tres opciones: el *token* en la *query string* (`?token=...`), el *token* en el primer mensaje, o un ***ticket* de un solo uso**. La primera es la más corta, pero la URL acaba en los *access logs* de nginx y de Daphne y en cualquier *proxy*: el *access token* (el JWT de vida corta con el que Angular se identifica, módulo 35) quedaría escrito en sitios que no controlas. Por eso la biblioteca usa un *ticket*:
+El navegador **no permite añadir *headers*** (`Authorization`) al abrir un WebSocket. Quedan tres opciones: el *token* en la *query string* (`?token=...`), el *token* en el primer mensaje, o un ***ticket* de un solo uso**. La primera es la más corta, pero la URL acaba en los *access logs* de nginx y de uvicorn y en cualquier *proxy*: el *access token* (el JWT de vida corta con el que Angular se identifica, módulo 35) quedaría escrito en sitios que no controlas. Por eso la biblioteca usa un *ticket*:
 
 1. Angular pide un *ticket* con un `POST` normal a la API, con su *access* en el *header* (el *endpoint* llega en el módulo 35, con el JWT).
 2. El servidor guarda en la *cache* (Redis) un valor aleatorio → id del usuario, con 30 s de vida.
@@ -444,7 +467,7 @@ def procesar_ticket(ticket_id):
 ## 7. Probar a mano
 
 ```bash
-uv run python manage.py runserver 0.0.0.0:8000   # con daphne en INSTALLED_APPS ya es ASGI
+DJANGO_SETTINGS_MODULE=config.settings.dev uv run uvicorn config.asgi:application --reload --host 0.0.0.0 --port 8000
 ```
 
 En la consola del navegador, con un *ticket* recién pedido a `POST /api/v1/notificaciones/ws-ticket/` (módulo 35; antes, con la *session* del admin, sin `?ticket=`, como en la solución del ejercicio):
@@ -502,7 +525,7 @@ En *tests* usa la *channel layer* en memoria: `CHANNEL_LAYERS = {"default": {"BA
 
 ## 9. Producción
 
-- Servidor ASGI: daphne o uvicorn (módulo 64), detrás de nginx (*reverse proxy*) con soporte de WebSockets (módulo 65): `proxy_http_version 1.1; proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection "upgrade";`, más un `proxy_read_timeout` largo (por defecto nginx corta a los 60 s una conexión sin tráfico).
+- Servidor ASGI: uvicorn, dentro de gunicorn (módulo 64), detrás de nginx (*reverse proxy*) con soporte de WebSockets (módulo 65): `proxy_http_version 1.1; proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection "upgrade";`, más un `proxy_read_timeout` largo (por defecto nginx corta a los 60 s una conexión sin tráfico).
 - Redis para la *channel layer* (la de memoria solo funciona dentro de un proceso).
 - Las conexiones son largas: dimensiona por **conexiones abiertas**, no por *requests* por segundo.
 - El cliente debe **reconectar** si se cae la conexión (en Angular, `tiempo-real.ts` del módulo 81).
@@ -530,12 +553,12 @@ En *tests* usa la *channel layer* en memoria: `CHANNEL_LAYERS = {"default": {"BA
 <details>
 <summary>Solución</summary>
 
-**1. Instalación.** `uv add "channels[daphne]" channels-redis`; en `base.py`, `daphne` el primero, `"channels"` en `THIRD_PARTY_APPS`, `ASGI_APPLICATION` y `CHANNEL_LAYERS` como en el §3:
+**1. Instalación.** `uv add channels channels-redis` y `uv add --dev daphne` (para `channels.testing`); en `base.py`, `"channels"` en `THIRD_PARTY_APPS`, `ASGI_APPLICATION` y `CHANNEL_LAYERS` como en el §3:
 
 ```python
 # base.py
 THIRD_PARTY_APPS = ["channels"]
-INSTALLED_APPS = ["daphne", *DJANGO_APPS, *THIRD_PARTY_APPS, *LOCAL_APPS]
+INSTALLED_APPS = [*DJANGO_APPS, *THIRD_PARTY_APPS, *LOCAL_APPS]
 ```
 
 El *consumer* (§4), `routing.py` y `services.py` (§6) van tal cual en la app `notificaciones` que creaste en el módulo 15. Fíjate en `_es_bibliotecario`: usa el ***permission***, no el nombre del *group*, para que los responsables y los superusuarios también entren.
@@ -554,8 +577,15 @@ django_asgi_app = get_asgi_application()  # ⚠️ ANTES de importar consumers (
 from channels.auth import AuthMiddlewareStack  # noqa: E402
 from channels.routing import ProtocolTypeRouter, URLRouter  # noqa: E402
 from channels.security.websocket import AllowedHostsOriginValidator  # noqa: E402
+from django.conf import settings  # noqa: E402
+from django.contrib.staticfiles.handlers import ASGIStaticFilesHandler  # noqa: E402
 
 from notificaciones.routing import websocket_urlpatterns  # noqa: E402
+
+if settings.DEBUG:
+    # Desarrollo: uvicorn sirve los estáticos de las apps (admin, DRF) sin collectstatic, como runserver.
+    # Antes que WhiteNoise, que bajo ASGI los envía con un iterador síncrono (y Django avisa en cada archivo)
+    django_asgi_app = ASGIStaticFilesHandler(django_asgi_app)
 
 application = ProtocolTypeRouter(
     {
@@ -734,7 +764,7 @@ Tres detalles que hacen falta para que funcionen:
 - `serialized_rollback=True`: tras un *test* transaccional Django vacía las tablas, y con ellas los *groups* y géneros que crearon tus *data migrations*. Esto los restaura para los *tests* que vienen detrás.
 - `database_sync_to_async` en vez de `sync_to_async`: cierra la conexión del *thread* al terminar.
 
-**Probarlo a mano con Redis.** Con `runserver` (ahora es Daphne: lo dice al arrancar, *"Starting ASGI/Daphne…"*), abre `http://localhost:8000/admin/`, haz *login* y, en la consola del navegador de esa misma pestaña:
+**Probarlo a mano con Redis.** Con uvicorn arrancado (§3), abre `http://localhost:8000/admin/`, haz *login* y, en la consola del navegador de esa misma pestaña:
 
 ```js
 const ws = new WebSocket("ws://localhost:8000/ws/notificaciones/");   // la cookie de sesión va sola

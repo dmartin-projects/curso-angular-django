@@ -1725,13 +1725,13 @@ def test_apagado_el_servidor_mcp_tambien_contesta_503(casa, settings):
     assert mcp("tools/call", llamada, token=t).status_code == 200
 ```
 
-Y en E2E, el interruptor de verdad: una vista de E2E lo apaga en el proceso de `runserver` (en producción es una variable de entorno y un reinicio):
+Y en E2E, el interruptor de verdad: una vista de E2E lo apaga en el proceso de uvicorn (en producción es una variable de entorno y un reinicio):
 
 ```python
 # backend/config/urls_e2e.py (extracto)
 def apagar_asistente(request):
     """Módulo 107: POST apaga el asistente (el interruptor, ASISTENTE_ACTIVO) en este proceso; DELETE lo enciende. En
-    producción es una variable de entorno y un reinicio; aquí, un proceso de runserver."""
+    producción es una variable de entorno y un reinicio; aquí, un proceso de uvicorn."""
     settings.ASISTENTE_ACTIVO = request.method != "POST"
     return JsonResponse({"activo": settings.ASISTENTE_ACTIVO})
 ```

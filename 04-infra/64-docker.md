@@ -430,7 +430,7 @@ En el módulo 00 copiaste los tres archivos de `biblioteca/.devcontainer/` sin e
 Tu Mac                                       red del proyecto (biblioteca-dev_default)
 ┌────────────────────────┐        ┌──────────────────────────────────────────────────────┐
 │ VS Code (la ventana)   │──────▶ │ dev   (tu carpeta en /workspace)                     │
-│ navegador :4200 :8000  │──────▶ │   runserver :8000   ng serve :4200   (los lanzas tú) │
+│ navegador :4200 :8000  │──────▶ │   uvicorn :8000     ng serve :4200   (los lanzas tú) │
 │ terminal: docker …     │        │   socat: localhost:5432 → db:5432, :6379 → redis…    │
 └────────────────────────┘        │ db   redis   rabbitmq   s3   mailpit  (uno por servicio) │
                                   └──────────────────────────────────────────────────────┘
@@ -546,7 +546,7 @@ Dentro de un *container*, **`localhost` es el propio *container***. PostgreSQL n
 
 #### Un contenedor para trabajar, no un servicio por proceso
 
-Podrías añadir a `docker-compose.yml` dos servicios, `backend` (con `runserver`) y `frontend` (con `ng serve`), y `docker compose up` levantaría la aplicación entera. Va bien para una demo, pero no para programar. Cada comando sería un `docker compose exec backend …`, VS Code solo entra en uno de los dos, y hay tareas que necesitan Python y Node juntos: los E2E arrancan Django y Angular a la vez, y Claude Code trabaja en los dos lados. `dev` es tu puesto de trabajo: no arranca nada por sí mismo, tiene todas las herramientas, y desde su terminal lanzas lo que toque. La versión de un *container* por pieza es la de producción (§6).
+Podrías añadir a `docker-compose.yml` dos servicios, `backend` (con uvicorn) y `frontend` (con `ng serve`), y `docker compose up` levantaría la aplicación entera. Va bien para una demo, pero no para programar. Cada comando sería un `docker compose exec backend …`, VS Code solo entra en uno de los dos, y hay tareas que necesitan Python y Node juntos: los E2E arrancan Django y Angular a la vez, y Claude Code trabaja en los dos lados. `dev` es tu puesto de trabajo: no arranca nada por sí mismo, tiene todas las herramientas, y desde su terminal lanzas lo que toque. La versión de un *container* por pieza es la de producción (§6).
 
 #### Pruébalo: mira dentro
 

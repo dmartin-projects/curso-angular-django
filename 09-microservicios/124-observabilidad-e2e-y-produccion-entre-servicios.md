@@ -4103,7 +4103,7 @@ Es lo que hace el *job* del CI (§6.6), con dos diferencias.
 
 **Dónde va cada orden.** Las de `docker compose`, en la terminal del Mac, desde la raíz del repo (el Dev Container no lleva Docker). El resto, en una terminal del Dev Container: ahí están `uv`, las librerías de sistema de WeasyPrint que necesita el maquetador y los reenvíos a `localhost`.
 
-Antes, detén lo que tengas lanzado en el Dev Container (`runserver`, Celery, el *relay*, el maquetador, estadísticas): usan las mismas colas de RabbitMQ y los mismos grupos de consumidores de Kafka que los procesos del E2E, y se quedarían con parte de sus mensajes. Los contenedores pueden seguir arrancados.
+Antes, detén lo que tengas lanzado en el Dev Container (uvicorn, Celery, el *relay*, el maquetador, estadísticas): usan las mismas colas de RabbitMQ y los mismos grupos de consumidores de Kafka que los procesos del E2E, y se quedarían con parte de sus mensajes. Los contenedores pueden seguir arrancados.
 
 En la terminal del Mac, la infraestructura (con `grafana`, para mirarlo después) y la base de datos de Django, esta solo la primera vez:
 

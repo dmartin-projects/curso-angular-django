@@ -4048,7 +4048,7 @@ Lo que cambia por entorno (el emisor, la URL del JWKS y la lista de URL permitid
 #   uv run infra/kafka/aprovisionar.py aplicar --desde infra/local/kafka --oauth        # las ACLs de User:gastos-backend
 #   manage.py crear_cliente_oauth … --audiencia https://kafka.gastos.internal=kafka:producir (gastos-backend, el del 119)
 #   KAFKA_SASL_MECANISMO=OAUTHBEARER KAFKA_BOOTSTRAP_SERVERS=localhost:9095 uv run python manage.py publicar_eventos
-# El broker descarga el JWKS de Django por la red de Docker (dev:8000, el runserver del Dev Container). En producción
+# El broker descarga el JWKS de Django por la red de Docker (dev:8000, el uvicorn del Dev Container). En producción
 # sería http://web:8000/api/oauth/.well-known/jwks.json y el emisor, OAUTH_ISSUER.
 services:
   kafka:
@@ -4081,7 +4081,7 @@ diff --git a/.devcontainer/compose.yaml b/.devcontainer/compose.yaml
          5432:db:5432 6379:redis:6379 5672:rabbitmq:5672 15672:rabbitmq:15672 9000:s3:9000 9001:s3:9001
          1025:mailpit:1025 8025:mailpit:8025 8089:oidc:8080 4317:collector:4317 4318:collector:4318 9092:kafka:9092
 +        9095:kafka:9095
-     command: ["reenviar-puertos"] # los reenvíos y a esperar: runserver, ng serve… los lanzas tú en la terminal
+     command: ["reenviar-puertos"] # los reenvíos y a esperar: uvicorn, ng serve… los lanzas tú en la terminal
      init: true
      volumes:
 ```
@@ -4340,7 +4340,7 @@ Las respuestas:
 - **Qué ganas**: ninguna contraseña de Kafka que guardar ni rotar (la rotación es la de las claves del 119), una sola identidad para HTTP y Kafka, y *tokens* de cinco minutos: uno robado vale muy poco tiempo.
 - **Qué pierdes**: Kafka depende del AS. Si el AS está caído, el *relay* no consigue un *token* nuevo cuando caduca el suyo, y no abre conexiones nuevas. Las abiertas siguen, porque el *broker* no vuelve a pedir autenticación salvo que se configure (`connections.max.reauth.ms`). Y es más configuración en el *broker* (el emisor, el JWKS, las URL permitidas).
 
-> ⚠️ **Lo que no se probó aquí**: el *listener* `OAUTH` en el *broker* de desarrollo con el `runserver` de verdad (`compose.kafka-oauth.yaml` y el reenvío del 9095, solo con `docker compose config`); los tests usan su propio *broker*. El *relay* de producción sigue con SCRAM.
+> ⚠️ **Lo que no se probó aquí**: el *listener* `OAUTH` en el *broker* de desarrollo con el uvicorn de verdad (`compose.kafka-oauth.yaml` y el reenvío del 9095, solo con `docker compose config`); los tests usan su propio *broker*. El *relay* de producción sigue con SCRAM.
 
 ### 2. Rotar una contraseña SCRAM sin cortes
 

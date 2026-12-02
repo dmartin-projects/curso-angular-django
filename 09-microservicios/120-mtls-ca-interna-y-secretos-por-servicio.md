@@ -1188,7 +1188,7 @@ index ddaf771..8b8f074 100644
 +# Módulo 120: mTLS. Su certificado y la CA de desarrollo (uv run infra/ca/crear.py desarrollo, desde la raíz; lo hace
 +# el postCreateCommand del Dev Container). La salud, sin TLS en 127.0.0.1:50052 (MAQUETADOR_DIRECCION_SALUD)
 +MAQUETADOR_TLS_DIR=../infra/local/ca/maquetador
- # Módulo 119: quién puede llamar, un JWT de servicio del authorization server de Django (runserver en el 8000). El
+ # Módulo 119: quién puede llamar, un JWT de servicio del authorization server de Django (uvicorn en el 8000). El
  # emisor es el `iss` exacto (OAUTH_ISSUER de Django); sus claves públicas, de su JWKS
  MAQUETADOR_EMISOR=http://localhost:8000/api/oauth
 ```
@@ -4065,10 +4065,10 @@ diff --git a/compose.servicios.yaml b/compose.servicios.yaml
  #
  # Y además, quién llama (módulo 119): cada llamada lleva un JWT de servicio de gastos-backend (`aud` el del maquetador,
  # scope maquetador:maquetar), y el maquetador lo comprueba con el JWKS del authorization server de Django, que pide a
--# `dev` por esta misma red (runserver 0.0.0.0:8000; dev.py admite el host `dev`). Sin TLS, el token va en claro por la
+-# `dev` por esta misma red (uvicorn en 0.0.0.0:8000; dev.py admite el host `dev`). Sin TLS, el token va en claro por la
 -# red interna hasta el mTLS del 120: hasta entonces el maquetador no está en compose.prod.yaml, y prod.py no deja usarlo.
 -# grpcurl, desde otro contenedor de la misma red (reflection, solo aquí, y también pide un token):
-+# `dev` por esta misma red (runserver 0.0.0.0:8000; dev.py admite el host `dev`).
++# `dev` por esta misma red (uvicorn en 0.0.0.0:8000; dev.py admite el host `dev`).
 +# Y con qué conexión (módulo 120): mTLS, como en producción, con la CA de desarrollo (uv run infra/ca/crear.py
 +# desarrollo): el certificado del maquetador (SAN maquetador y localhost) montado en /run/tls, y Django con el de
 +# gastos-backend (infra/local/ca/backend/). grpcurl, desde otro contenedor de la misma red, con ese mismo certificado
@@ -5088,7 +5088,7 @@ Las rutas son relativas al directorio desde el que arranca cada servicio. Cada s
 cd maquetador && uv run python -m maquetador.grpc          # mTLS en 127.0.0.1:50051, salud en 127.0.0.1:50052
 cd estadisticas && uv run python -m estadisticas.interno   # https://localhost:8443, con certificado de cliente
 cd backend && INFORMES_MAQUETADOR=grpc INFORMES_ESTADISTICAS_URL=https://localhost:8443 \
-  uv run python manage.py runserver 0.0.0.0:8000
+  uv run uvicorn config.asgi:application --reload --host 0.0.0.0 --port 8000
 ```
 
 `MAQUETADOR_GRPC_DESTINO` es `localhost:50051` en desarrollo: `localhost` está en el SAN de los certificados de servidor de la CA de desarrollo. La vista previa y el informe con la sección de estadísticas funcionan como en el 119, ahora con mTLS.

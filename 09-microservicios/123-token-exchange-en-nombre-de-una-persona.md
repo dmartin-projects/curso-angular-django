@@ -3923,9 +3923,9 @@ En `dev`, con las migraciones aplicadas (§5.4). Primero, una vez, desde `backen
 uv run python manage.py intercambios_de_cliente gastos-backend --poner https://estadisticas.gastos.internal=gastos:leer
 ```
 
-Después, cada proceso en su terminal, como en el §13.1 del 120: el maquetador, `estadisticas.interno` y `runserver` con `INFORMES_ESTADISTICAS_URL=https://localhost:8443`. Y además, como en el 85, el *relay* de Django (`uv run python manage.py publicar_eventos`, desde `backend/`) y el consumidor de estadísticas (`uv run python -m estadisticas.consumidor`, desde `estadisticas/`), con Kafka arrancado: con una persona, estadísticas mira si es miembro del hogar **en su proyección**, y la proyección se llena con esos dos procesos.
+Después, cada proceso en su terminal, como en el §13.1 del 120: el maquetador, `estadisticas.interno` y uvicorn con `INFORMES_ESTADISTICAS_URL=https://localhost:8443`. Y además, como en el 85, el *relay* de Django (`uv run python manage.py publicar_eventos`, desde `backend/`) y el consumidor de estadísticas (`uv run python -m estadisticas.consumidor`, desde `estadisticas/`), con Kafka arrancado: con una persona, estadísticas mira si es miembro del hogar **en su proyección**, y la proyección se llena con esos dos procesos.
 
-Con eso, la vista previa desde la SPA lleva la sección. Si sale con la nota ("estadísticas no disponibles"), mira la última fila de `IntercambioDeToken` (la misma línea sale en la terminal de `runserver`, en `oauth.auditoria`):
+Con eso, la vista previa desde la SPA lleva la sección. Si sale con la nota ("estadísticas no disponibles"), mira la última fila de `IntercambioDeToken` (la misma línea sale en la terminal de uvicorn, en `oauth.auditoria`):
 
 | `resultado` | Qué pasa | Dónde mirar |
 |---|---|---|
@@ -4088,7 +4088,7 @@ Los 3 *skipped* del *backend* son los de los *cassettes* del asistente sin graba
 
 **Sin comprobar aquí:**
 
-- **Los procesos de verdad de punta a punta**: `runserver`, `estadisticas.interno` con mTLS y la vista previa desde el navegador o desde `gastos-cli` contra un servidor arrancado. Los tests usan el AS de verdad sin red (el cliente de Django y un transporte de httpx) y estadísticas con su `TestClient`.
+- **Los procesos de verdad de punta a punta**: uvicorn, `estadisticas.interno` con mTLS y la vista previa desde el navegador o desde `gastos-cli` contra un servidor arrancado. Los tests usan el AS de verdad sin red (el cliente de Django y un transporte de httpx) y estadísticas con su `TestClient`.
 - **`esquema.ts`**: `openapi-typescript` no emite los *security schemes*, así que el cambio de `schema.yml` del ejercicio 3 no lo toca (como en el 119).
 - **El CI en GitHub y nada contra AWS.** El paso del *runbook* hay que darlo en *staging* y en producción.
 

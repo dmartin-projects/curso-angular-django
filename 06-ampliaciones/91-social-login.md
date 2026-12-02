@@ -2359,7 +2359,7 @@ diff --git a/backend/config/settings/base.py b/backend/config/settings/base.py
 diff --git a/backend/config/settings/e2e.py b/backend/config/settings/e2e.py
 --- a/backend/config/settings/e2e.py
 +++ b/backend/config/settings/e2e.py
-@@ -4,4 +4,7 @@ DJANGO_SETTINGS_MODULE=config.settings.e2e uv run python manage.py runserver 800
+@@ -4,4 +4,7 @@ DJANGO_SETTINGS_MODULE=config.settings.e2e uv run uvicorn config.asgi:applicatio
  """
  
 +from cryptography.hazmat.primitives import serialization
@@ -2820,7 +2820,7 @@ diff --git a/backend/usuarios/infrastructure/api/v1/urls.py b/backend/usuarios/i
 
 ### 13.3 Una ejecución real
 
-Con los ajustes de los E2E, el `runserver` en `localhost:8000` y el proveedor falso en `localhost:8089` (el navegador, con `curl`; los valores aleatorios, los de esta ejecución):
+Con los ajustes de los E2E, uvicorn en `localhost:8000` y el proveedor falso en `localhost:8089` (el navegador, con `curl`; los valores aleatorios, los de esta ejecución):
 
 ```bash
 curl -i -c tarro "http://localhost:8000/api/v1/auth/social/google/entrar/?volver=/hogares"
@@ -5302,7 +5302,7 @@ diff --git a/.devcontainer/compose.yaml b/.devcontainer/compose.yaml
          5432:db:5432 6379:redis:6379 5672:rabbitmq:5672 15672:rabbitmq:15672 9000:s3:9000 9001:s3:9001
 -        1025:mailpit:1025 8025:mailpit:8025 4317:collector:4317 4318:collector:4318 9092:kafka:9092
 +        1025:mailpit:1025 8025:mailpit:8025 8089:oidc:8080 4317:collector:4317 4318:collector:4318 9092:kafka:9092
-     command: ["reenviar-puertos"] # los reenvíos y a esperar: runserver, ng serve… los lanzas tú en la terminal
+     command: ["reenviar-puertos"] # los reenvíos y a esperar: uvicorn, ng serve… los lanzas tú en la terminal
      init: true
      volumes:
 diff --git a/.devcontainer/devcontainer.json b/.devcontainer/devcontainer.json

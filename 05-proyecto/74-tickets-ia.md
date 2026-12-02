@@ -2131,7 +2131,7 @@ uv run python manage.py spectacular --file schema.yml --validate --fail-on-warn
 
 ## 10. Pruébalo de punta a punta
 
-Con la infraestructura en marcha (`docker compose up -d`, módulo 64: PostgreSQL, Redis, RabbitMQ y el S3 local, RustFS), y dos terminales desde `backend/`: en una, `uv run python manage.py runserver`; en la otra, el *worker* de la *queue* `ocr` (§7). En `.env`, la opción A o B de §1: sin clave, el ticket acaba en `error` con "El servicio de IA no está disponible".
+Con la infraestructura en marcha (`docker compose up -d`, módulo 64: PostgreSQL, Redis, RabbitMQ y el S3 local, RustFS), y dos terminales desde `backend/`: en una, `uv run uvicorn config.asgi:application --reload`; en la otra, el *worker* de la *queue* `ocr` (§7). En `.env`, la opción A o B de §1: sin clave, el ticket acaba en `error` con "El servicio de IA no está disponible".
 
 ```bash
 # 1. Token (usuario del seed del módulo 72: el comando imprime el id del hogar)

@@ -729,7 +729,7 @@ urlpatterns = [
 ]
 ```
 
-**4. Explorarlo** con `runserver` (comprobado):
+**4. Explorarlo** con uvicorn arrancado (comprobado):
 
 ```bash
 curl -s localhost:8000/api/v1/estadisticas/

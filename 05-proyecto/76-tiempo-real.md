@@ -160,7 +160,7 @@ Lo que tienes que ver:
 
 ### Dónde encaja en Gastos
 
-- **Antes.** El módulo 71 dejó configurados `channels`, `daphne` y la *channel layer* de Redis; el 72 puso `Presupuesto.alerta_enviada`. El 74 emite `ticket_terminado`; el 75, `importacion_analizada`, `importacion_progreso`, `importacion_terminada` y `movimientos_cambiados`. Todo eso se emitía "al vacío": aquí se conecta.
+- **Antes.** El módulo 71 dejó configurados `channels` y la *channel layer* de Redis, y el servidor de desarrollo es uvicorn (ASGI); el 72 puso `Presupuesto.alerta_enviada`. El 74 emite `ticket_terminado`; el 75, `importacion_analizada`, `importacion_progreso`, `importacion_terminada` y `movimientos_cambiados`. Todo eso se emitía "al vacío": aquí se conecta.
 - **Este módulo.** Crea la app `notificaciones/` (`models.py`, `services.py`, `middleware.py`, `consumers.py`, `routing.py`, `receivers.py`, `tasks.py`, `api/`), monta el WebSocket en `config/asgi.py`, añade `core/agrupar.py` y lleva las alertas a `finanzas/services/presupuestos.py` y `finanzas/signals.py`.
 - **Después.** El 77 conecta otro *receiver* a `movimientos_cambiados` para invalidar la *cache* del *dashboard*. El 78 avisa del informe mensual con `INFORME_LISTO`. En el *frontend* (módulos 80-81), `core/tiempo-real/tiempo-real.ts` abre el socket (pide el ticket, reconecta con *backoff*) y `core/notificaciones/` pinta la campana. En producción (83), Caddy pasa `/ws/*` al mismo servicio `web` que `/api/*`.
 
@@ -203,7 +203,7 @@ rm notificaciones/tests.py notificaciones/views.py
 uv add --dev pytest-asyncio          # tests de consumers (módulo 25)
 ```
 
-Registra `"notificaciones"` en `PROPIAS` y `path("", include("notificaciones.api.urls"))` en `config/api_urls.py`. `channels`, `daphne` y la *channel layer* de Redis ya estaban configurados desde el módulo 71.
+Registra `"notificaciones"` en `PROPIAS` y `path("", include("notificaciones.api.urls"))` en `config/api_urls.py`. `channels` y la *channel layer* de Redis ya estaban configurados desde el módulo 71.
 
 ## 2. El *model*
 
@@ -525,9 +525,16 @@ django_asgi_app = get_asgi_application()  # ⚠️ ANTES de importar consumers (
 
 from channels.routing import ProtocolTypeRouter, URLRouter  # noqa: E402
 from channels.security.websocket import AllowedHostsOriginValidator  # noqa: E402
+from django.conf import settings  # noqa: E402
+from django.contrib.staticfiles.handlers import ASGIStaticFilesHandler  # noqa: E402
 
 from notificaciones.middleware import TicketAuthMiddleware  # noqa: E402
 from notificaciones.routing import websocket_urlpatterns  # noqa: E402
+
+if settings.DEBUG:
+    # Desarrollo: uvicorn sirve los estáticos de las apps (los de la API navegable de DRF) sin collectstatic, como
+    # runserver. Antes que WhiteNoise, que bajo ASGI los envía con un iterador síncrono (y Django avisa en cada archivo)
+    django_asgi_app = ASGIStaticFilesHandler(django_asgi_app)
 
 application = ProtocolTypeRouter(
     {
@@ -586,7 +593,7 @@ sesiones_revocadas = Signal()
 
 El *logout* no lo necesita: la pestaña que sale cierra su propio socket (la SPA deja de estar autenticada), y los demás dispositivos siguen con su sesión. En el módulo 92, con una sesión por dispositivo, cerrar **una** sesión cierra solo los sockets de esa sesión.
 
-> 🔎 **Comprobado** con daphne y Redis: si el *consumer* hace `close(code=4401)` **antes** de `accept()`, el servidor responde al *handshake* con HTTP 403 y el navegador solo ve un cierre `1006` (anormal), igual que si el servidor estuviera caído. Aceptando primero y cerrando después, el cliente recibe `4401` y sabe que debe pedir un ticket nuevo. Es lo mismo que hace el *consumer* del módulo 25.
+> 🔎 **Comprobado** con uvicorn y Redis: si el *consumer* hace `close(code=4401)` **antes** de `accept()`, el servidor responde al *handshake* con HTTP 403 y el navegador solo ve un cierre `1006` (anormal), igual que si el servidor estuviera caído. Aceptando primero y cerrando después, el cliente recibe `4401` y sabe que debe pedir un ticket nuevo. Es lo mismo que hace el *consumer* del módulo 25.
 
 ## 6. De los movimientos a las alertas
 
@@ -1691,7 +1698,7 @@ uv run pytest -q
 Tres terminales, desde `backend/`:
 
 ```bash
-uv run python manage.py runserver 0.0.0.0:8000   # daphne en INSTALLED_APPS: servidor ASGI con WebSockets
+uv run uvicorn config.asgi:application --reload --host 0.0.0.0 --port 8000   # ASGI: HTTP y WebSockets
 uv run celery -A config worker -l info -Q default,ocr   # agrupar, presupuestos, tickets…
 uv run python manage.py db_worker --queue-name "*"     # django.tasks: los emails
 ```
@@ -1709,7 +1716,7 @@ ws.onclose = (e) => console.log('cerrado', e.code);          // 4401: pide otro 
 
 Sube un ticket o crea gastos hasta superar un presupuesto y mira llegar los mensajes. La alerta tarda unos 10 s (la ventana de `agrupar`) y el "refresca" de movimientos, unos 2 s.
 
-> 🔎 **Comprobado de punta a punta** con daphne y la *channel layer* de Redis: `conectado` → la notificación creada con `notificar()` desde otro proceso llega al instante → `ping`/`pong` → reutilizar el mismo ticket se cierra con `4401`.
+> 🔎 **Comprobado de punta a punta** con uvicorn y la *channel layer* de Redis: `conectado` → la notificación creada con `notificar()` desde otro proceso llega al instante → `ping`/`pong` → reutilizar el mismo ticket se cierra con `4401`.
 
 ---
 

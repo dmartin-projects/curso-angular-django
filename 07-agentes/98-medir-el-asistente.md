@@ -1323,7 +1323,7 @@ class TarifasDesdeAjustes(ITarifas):
         return Cuota(tokens_dia_persona=int(c["tokens_dia_persona"]), coste_mes_hogar=Decimal(c["coste_mes_hogar"]))
 ```
 
-> ⚠️ **Un modelo sin precio no cuenta para la cuota del hogar.** `precio()` devuelve `None`, el apunte se guarda con `coste = NULL` y la cuota mensual es `SUM(coste)`: lo gastado con ese modelo es cero para el límite en dólares (la diaria por persona, en *tokens*, sí lo cuenta). Pasa en cuanto se añade un modelo de reserva o se cambia el principal sin tocar la tabla (el 106 añade Claude). Por eso un *system check* de Django (`asistente/infrastructure/tarifas/comprobar_precios.py`, `asistente.E001`) no deja arrancar (`check`, `migrate`, `runserver`) si `ASISTENTE_MODELO`, el auxiliar o alguno de la reserva no está en `ASISTENTE_PRECIOS`. Un modelo pedido a mano (`probar_llm --modelo …`) puede no tenerlo: para ese, un `logger.warning` al buscar su precio.
+> ⚠️ **Un modelo sin precio no cuenta para la cuota del hogar.** `precio()` devuelve `None`, el apunte se guarda con `coste = NULL` y la cuota mensual es `SUM(coste)`: lo gastado con ese modelo es cero para el límite en dólares (la diaria por persona, en *tokens*, sí lo cuenta). Pasa en cuanto se añade un modelo de reserva o se cambia el principal sin tocar la tabla (el 106 añade Claude). Por eso un *system check* de Django (`asistente/infrastructure/tarifas/comprobar_precios.py`, `asistente.E001`) hace fallar `check` y `migrate` si `ASISTENTE_MODELO`, el auxiliar o alguno de la reserva no está en `ASISTENTE_PRECIOS`. Un modelo pedido a mano (`probar_llm --modelo …`) puede no tenerlo: para ese, un `logger.warning` al buscar su precio.
 >
 > ```python
 > @checks.register()
@@ -1367,7 +1367,7 @@ ERRORS:
 System check identified 1 issue (0 silenced).
 ```
 
-Sale con código 1, así que tampoco arrancan `migrate` ni `runserver`. Quita la línea de `comprobar_precios` de `ready()` y la misma orden dice `System check identified no issues`.
+Sale con código 1, y `migrate`, que pasa los mismos *checks*, tampoco se ejecuta. Quita la línea de `comprobar_precios` de `ready()` y la misma orden dice `System check identified no issues`.
 
 ### 6.4 El `429`, antes del *stream*
 

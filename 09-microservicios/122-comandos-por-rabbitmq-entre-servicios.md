@@ -937,7 +937,7 @@ diff --git a/.devcontainer/compose.yaml b/.devcontainer/compose.yaml
 +        5432:db:5432 6379:redis:6379 5671:rabbitmq:5671 15671:rabbitmq:15671 9000:s3:9000 9001:s3:9001
          1025:mailpit:1025 8025:mailpit:8025 8089:oidc:8080 4317:collector:4317 4318:collector:4318 9092:kafka:9092
          9095:kafka:9095
-     command: ["reenviar-puertos"] # los reenvíos y a esperar: runserver, ng serve… los lanzas tú en la terminal
+     command: ["reenviar-puertos"] # los reenvíos y a esperar: uvicorn, ng serve… los lanzas tú en la terminal
 ```
 
 Y `rabbitmq` sale de los `runServices` del Dev Container (§11.1): monta su certificado y sus definiciones, que crea el `postCreateCommand`, y Compose arranca los `runServices` **antes**. Si Docker monta un archivo que aún no existe, crea una **carpeta** en su sitio, y el *broker* no arranca. Se arranca a mano desde el Mac, como Kafka. El orden, la primera vez:
@@ -6539,6 +6539,43 @@ diff --git a/backend/config/settings/prod.py b/backend/config/settings/prod.py
  # ── Kafka (módulo 121): el certificado del broker se comprueba con la misma CA ──
  # Las credenciales no se exigen aquí: solo las tienen el relay y kafka-admin, y sus clientes no arrancan sin ellas
  KAFKA_CA = env("KAFKA_CA", default=str(Path(GASTOS_BACKEND_TLS_DIR) / "ca.crt"))
+```
+
+Y como ahora `prod.py` exige esa contraseña al cargar, los ajustes del *build* de la imagen (los de `collectstatic`, módulo 64, que heredan de `prod.py` sin secretos reales) le dan un valor de relleno, como a los demás. Sin él, la imagen del *backend* no se construye: `collectstatic` falla con este `ImproperlyConfigured`.
+
+```diff
+diff --git a/backend/config/settings/build.py b/backend/config/settings/build.py
+--- a/backend/config/settings/build.py
++++ b/backend/config/settings/build.py
+@@ -3,7 +3,8 @@
+ import os
+ 
+ for variable in ("DJANGO_SECRET_KEY", "IA_API_KEY", "S3_BUCKET",
+-                 "SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD", "OIDC_RSA_PRIVATE_KEY", "MFA_CLAVES"):  # fmt: skip
++                 "SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD", "OIDC_RSA_PRIVATE_KEY", "MFA_CLAVES",
++                 "CELERY_RABBITMQ_CONTRASENA"):  # fmt: skip
+     os.environ.setdefault(variable, "solo-para-el-build")
+ for variable in ("DJANGO_CSRF_TRUSTED_ORIGINS", "FRONTEND_URL", "OAUTH_ISSUER"):
+     os.environ.setdefault(variable, "https://build.invalid")
+```
+
+La imagen no se construye en el CI sino en staging, así que un olvido así se vería tarde. Un paso del *job* `backend` hace lo mismo que el `Dockerfile` (`collectstatic` con los ajustes del *build*), sin construir la imagen: con `env -i`, para que las variables del *job*, que sí traen la contraseña, no tapen la que falte en `build.py`:
+
+```diff
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -133,6 +133,10 @@ jobs:
+           export MFA_CLAVES
+           uv run python manage.py check --deploy --fail-level WARNING
+ 
++      - name: collectstatic con los ajustes del build de la imagen (lo que hace el Dockerfile, sin construirla)
++        # env -i: como en el build, solo lo que build.py rellena; las variables del job taparían una que faltara
++        run: env -i PATH="$PATH" HOME="$HOME" DJANGO_SETTINGS_MODULE=config.settings.build uv run --no-sync python manage.py collectstatic --noinput --dry-run
++
+       - name: Auditoría de dependencias
+         # Las del PROYECTO, las de uv.lock: sin -r, pip-audit audita el entorno donde corre, que con uvx es el suyo
+         # propio (pip-audit y sus dependencias) y saldría limpio aunque Django tuviera un CVE
 ```
 
 ```diff
