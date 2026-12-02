@@ -1219,7 +1219,8 @@ const ruta = (url: string) => url.split(/[?#]/)[0];
  * contenido". Si no, se queda en el enlace del menú que se pulsó, y un lector de pantalla no anuncia nada nuevo.
  * Solo si cambia la ruta: los filtros de Movimientos cambian la query mientras se escribe, y robar el foco del
  * buscador en cada letra lo dejaría inservible. Tampoco en la primera navegación: al cargar, el primer Tab tiene
- * que seguir llegando a "Saltar al contenido".
+ * que seguir llegando a "Saltar al contenido". Ni en una navegación con replaceUrl: es una redirección (con un solo
+ * hogar, Mis hogares lleva directo a él), no una página que el usuario haya pedido.
  */
 export function enfocarContenidoAlNavegar(router: Router, destroyRef: DestroyRef): void {
   let anterior: string | null = null;
@@ -1230,7 +1231,9 @@ export function enfocarContenidoAlNavegar(router: Router, destroyRef: DestroyRef
     )
     .subscribe((e) => {
       const actual = ruta(e.urlAfterRedirects);
-      if (anterior !== null && actual !== anterior) document.getElementById('contenido')?.focus();
+      const redireccion = router.currentNavigation()?.extras.replaceUrl; // aún es la de este NavigationEnd
+      if (anterior !== null && actual !== anterior && !redireccion)
+        document.getElementById('contenido')?.focus();
       anterior = actual;
     });
 }
@@ -1302,6 +1305,12 @@ describe('enfocarContenidoAlNavegar (ejercicio 3)', () => {
     expect(document.activeElement).toBe(main);
   });
 
+  it('una redirección (replaceUrl) no mueve el foco', async () => {
+    const { router, main } = await montar();
+    await router.navigateByUrl('/b', { replaceUrl: true });
+    expect(document.activeElement).not.toBe(main);
+  });
+
   it('si solo cambia la query (un filtro), el foco se queda donde está', async () => {
     const { router, main } = await montar();
     const buscador = main.querySelector('input')!;
@@ -1315,9 +1324,10 @@ describe('enfocarContenidoAlNavegar (ejercicio 3)', () => {
 - **Una función, no un método del armazón**: el `Shell` inyecta el WebSocket, los *stores* y el `BreakpointObserver`. El test monta un armazón mínimo con el mismo `<main id="contenido">` y prueba solo esto.
 - **`takeUntilDestroyed(destroyRef)`**: la suscripción vive lo que el armazón, como el WebSocket. Fuera de un contexto de inyección, `takeUntilDestroyed()` necesita que se le pase el `DestroyRef`.
 - **`urlAfterRedirects`**, no `url`: `/hogares/3` redirige a `/hogares/3/dashboard`, y lo que importa es la página a la que se llega.
+- **`replaceUrl`, una redirección**: con un solo hogar, Mis hogares lleva directo a él con `router.navigate(…, { replaceUrl: true })` justo después del login. Esa ya no es la primera navegación del armazón, pero tampoco una página que el usuario haya pedido: si moviera el foco a `<main>`, el primer Tab tras entrar ya no caería en "Saltar al contenido". `router.currentNavigation()` sigue siendo la de ese `NavigationEnd` mientras se emite, y sus `extras` dicen cómo se pidió.
 - **El mismo destino que el salto**: `tabindex="-1"` y `outline-none` ya están en `<main>` (§6.4).
 
-**Contraprueba.** Quita la comparación sin *query* (`const ruta = (url: string) => url`): falla "si solo cambia la query…" (cada letra del buscador le robaría el foco). Quita `anterior !== null`: falla "la primera navegación no mueve el foco".
+**Contraprueba.** Quita la comparación sin *query* (`const ruta = (url: string) => url`): falla "si solo cambia la query…" (cada letra del buscador le robaría el foco). Quita `anterior !== null`: falla "la primera navegación no mueve el foco". Quita `!redireccion`: falla "una redirección (replaceUrl) no mueve el foco".
 
 ## 🎤 Preguntas de entrevista
 

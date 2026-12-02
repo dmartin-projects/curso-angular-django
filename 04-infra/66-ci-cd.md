@@ -26,7 +26,7 @@ Todo eso son pasos manuales que dependen de que te acuerdes. **CI (*Continuous I
 ![Los dos workflows de Gastos: CI en cada push, CD en cada tag](img/66-flujo.svg)
 
 - Un ***workflow*** es un YAML en `.github/workflows/`. Tiene **cuándo** (`on: push`, `on: pull_request`, `on: push: tags`) y **qué**: uno o varios ***jobs***.
-- Cada *job* corre en una máquina limpia (un ***runner***, `runs-on: ubuntu-latest`) y es una lista de ***steps***: o una *action* ya hecha (`uses: actions/checkout@v4`) o un comando (`run: uv run pytest`). Si un *step* termina con error, el *job* se pone en rojo.
+- Cada *job* corre en una máquina limpia (un ***runner***, `runs-on: ubuntu-latest`) y es una lista de ***steps***: o una *action* ya hecha (`uses: actions/checkout@v6`) o un comando (`run: uv run pytest`). Si un *step* termina con error, el *job* se pone en rojo.
 - Los *jobs* corren **en paralelo** salvo que digas lo contrario (`needs: [backend, frontend]`). `services:` arranca *containers* auxiliares (PostgreSQL, Redis) durante el *job*.
 - ***Branch protection***: GitHub no deja hacer *merge* a `main` si la CI no está en verde. Sin eso, la CI solo es una sugerencia.
 - La CD de Gastos empieza con un ***tag*** (`v1.4.0`): construye las *images*, las sube a un ***registry*** (GHCR) con *tags* inmutables y, por SSH (*Secure Shell*), ejecuta `desplegar.sh` en el servidor.
@@ -239,9 +239,9 @@ jobs:
       JWT_SIGNING_KEY: ci-no-es-secreto
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
           cache-dependency-glob: backend/uv.lock
@@ -312,8 +312,8 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
@@ -371,17 +371,17 @@ jobs:
             contexto: .
             dockerfile: infra/proxy.Dockerfile
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
+      - uses: actions/checkout@v6
+      - uses: docker/setup-buildx-action@v4
 
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ghcr.io/${{ github.repository_owner }}/gastos-${{ matrix.nombre }}
           tags: |
@@ -389,7 +389,7 @@ jobs:
             type=sha,prefix=sha-
             type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }} # no desde un workflow_dispatch en otra rama
 
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: ${{ matrix.contexto }}
           file: ${{ matrix.dockerfile }}
@@ -429,7 +429,7 @@ jobs:
     environment: produccion
     concurrency: produccion           # nunca dos despliegues a la vez
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       # ssh y tar del runner, sin actions de terceros: una action fijada por etiqueta (@v1) puede cambiar sin que
       # cambie la etiqueta, y recibiría la clave SSH de producción
       - name: Preparar SSH
@@ -632,9 +632,9 @@ jobs:
       JWT_SIGNING_KEY: ci-no-es-secreto
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
           cache-dependency-glob: backend/uv.lock
@@ -695,8 +695,8 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
@@ -726,7 +726,7 @@ jobs:
           POSTGRES_PASSWORD: gastos
         ports: ["5432:5432"]
         options: >-
-          --health-cmd "pg_isready -U gastos" --health-interval 5s --health-timeout 5s --health-retries 10
+          --health-cmd "pg_isready -U gastos -d gastos_e2e" --health-interval 5s --health-timeout 5s --health-retries 10
       redis:                                   # backend de resultados de Celery (el chord de importaciones)
         image: redis:7-alpine
         ports: ["6379:6379"]
@@ -738,12 +738,12 @@ jobs:
       CELERY_RESULT_BACKEND: redis://localhost:6379/0
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Sistema (Tesseract para el OCR real)
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-spa
 
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
           cache-dependency-glob: backend/uv.lock
@@ -756,7 +756,7 @@ jobs:
           uv sync --locked
           uv run python manage.py migrate --noinput
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
@@ -774,7 +774,7 @@ jobs:
 
       - name: Informe y trazas si algo falla
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: playwright-report
           path: |
@@ -815,22 +815,22 @@ jobs:
             dockerfile: infra/proxy.Dockerfile
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - uses: actions/checkout@v6
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ghcr.io/${{ github.repository_owner }}/gastos-${{ matrix.nombre }}
           tags: |
             type=semver,pattern={{version}}
             type=sha,prefix=sha-
             type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }} # no desde un workflow_dispatch en otra rama
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: ${{ matrix.contexto }}
           file: ${{ matrix.dockerfile }}
@@ -848,7 +848,7 @@ jobs:
     environment: produccion
     concurrency: produccion           # nunca dos despliegues a la vez
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       # ssh y tar del runner, sin actions de terceros: una action fijada por etiqueta (@v1) puede cambiar sin que
       # cambie la etiqueta, y recibiría la clave SSH de producción
       - name: Preparar SSH
@@ -1024,7 +1024,7 @@ JSON
 
 `required_pull_request_reviews` con `0` aprobaciones: obliga a pasar por un PR (y por su CI) sin necesitar a otra persona, que es lo que tiene un proyecto de una sola. Con `null`, se podría hacer `push` directo a `main`. En un equipo, `1` o más.
 
-**4. *Images* para el servidor:** `release.yml` (arriba) construye `linux/amd64`, la plataforma de la EC2, de forma nativa en el *runner* (x86). Si el servidor fuera ARM: `platforms: linux/arm64` (o las dos, `linux/amd64,linux/arm64`, si hay máquinas de los dos tipos) y `docker/setup-qemu-action@v3` antes de `buildx`, o un *runner* ARM para no emular. Antes de esperar a que lo haga GitHub, conviene comprobar que todas las dependencias tienen *wheel* para ARM (módulo 64, ejercicio 6: los 220 paquetes la tienen).
+**4. *Images* para el servidor:** `release.yml` (arriba) construye `linux/amd64`, la plataforma de la EC2, de forma nativa en el *runner* (x86). Si el servidor fuera ARM: `platforms: linux/arm64` (o las dos, `linux/amd64,linux/arm64`, si hay máquinas de los dos tipos) y `docker/setup-qemu-action@v4` antes de `buildx`, o un *runner* ARM para no emular. Antes de esperar a que lo haga GitHub, conviene comprobar que todas las dependencias tienen *wheel* para ARM (módulo 64, ejercicio 6: los 220 paquetes la tienen).
 
 **5. *Deployment* con *rollback*, en local con Compose.** Se usaron un *registry* local que hace de `ghcr.io`, `/opt/gastos` con `compose.prod.yaml`, `.env` y `infra/`, y tres versiones de la *image*: 0.1.0 y 0.1.1 buenas, y 0.2.0 **rota** a propósito (la web no arranca, las *migrations* sí):
 

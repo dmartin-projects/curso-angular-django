@@ -4150,7 +4150,7 @@ diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
 index 87b8271..d54b28c 100644
 --- a/.github/workflows/ci.yml
 +++ b/.github/workflows/ci.yml
-@@ -242,6 +242,57 @@ jobs:
+@@ -242,6 +242,58 @@ jobs:
        - name: Contrato de Pact de los encargos al día (módulo 122; lo escribe el maquetador, que los consume)
          run: git diff --exit-code -- ../contratos/pacts
  
@@ -4158,8 +4158,8 @@ index 87b8271..d54b28c 100644
 +    runs-on: ubuntu-latest
 +    needs: [backend, maquetador, estadisticas] # el más caro: solo si cada servicio ya pasa sus tests
 +    steps:
-+      - uses: actions/checkout@v4
-+      - uses: astral-sh/setup-uv@v6
++      - uses: actions/checkout@v6
++      - uses: astral-sh/setup-uv@v7
 +        with:
 +          enable-cache: true
 +          cache-dependency-glob: "**/uv.lock"
@@ -4167,6 +4167,7 @@ index 87b8271..d54b28c 100644
 +        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 fonts-dejavu-core
 +      - name: La CA, las contraseñas de RabbitMQ y de Kafka de desarrollo
 +        run: |
++          sudo sed -i -E 's/^(::1\s+)localhost(\s+|$)/\1/' /etc/hosts # localhost = 127.0.0.1, donde publican Kafka y los servicios (si no, se prueba antes ::1)
 +          uv run infra/ca/crear.py desarrollo
 +          uv run infra/rabbitmq/definiciones.py desarrollo
 +          uv run infra/kafka/aprovisionar.py desarrollo
@@ -4184,7 +4185,7 @@ index 87b8271..d54b28c 100644
 +        run: uv run --project e2e-servicios python e2e-servicios/procesos.py --y-probar
 +      - name: Las trazas y los logs, si algo falla
 +        if: failure()
-+        uses: actions/upload-artifact@v4
++        uses: actions/upload-artifact@v6
 +        with: { name: e2e-servicios, path: e2e-servicios/salida, retention-days: 7 }
 +
 +  ejemplo-bff: # módulo 124: el ejemplo del Backend for Frontend (fuera de Gastos: docs/ejemplos/bff)
@@ -4193,8 +4194,8 @@ index 87b8271..d54b28c 100644
 +      run:
 +        working-directory: docs/ejemplos/bff
 +    steps:
-+      - uses: actions/checkout@v4
-+      - uses: astral-sh/setup-uv@v6
++      - uses: actions/checkout@v6
++      - uses: astral-sh/setup-uv@v7
 +        with:
 +          enable-cache: true
 +          cache-dependency-glob: docs/ejemplos/bff/uv.lock

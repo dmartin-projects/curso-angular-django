@@ -4296,7 +4296,7 @@ index 47af6b1..f53fe73 100644
 --- a/.github/workflows/ci.yml
 +++ b/.github/workflows/ci.yml
 @@ -46,7 +46,9 @@ jobs:
-       - uses: astral-sh/setup-uv@v6
+       - uses: astral-sh/setup-uv@v7
          with:
            enable-cache: true
 -          cache-dependency-glob: backend/uv.lock
@@ -4332,8 +4332,8 @@ index 47af6b1..f53fe73 100644
 +      run:
 +        working-directory: maquetador
 +    steps:
-+      - uses: actions/checkout@v4
-+      - uses: astral-sh/setup-uv@v6
++      - uses: actions/checkout@v6
++      - uses: astral-sh/setup-uv@v7
 +        with:
 +          enable-cache: true
 +          cache-dependency-glob: maquetador/uv.lock
@@ -4356,11 +4356,11 @@ index 47af6b1..f53fe73 100644
 +  contratos: # módulo 118: los .proto, con buf (su imagen de Docker: nada que instalar)
 +    runs-on: ubuntu-latest
 +    steps:
-+      - uses: actions/checkout@v4
++      - uses: actions/checkout@v6
 +        with:
 +          fetch-depth: 0 # buf breaking compara con otra versión del repositorio: hace falta la historia
-+      - name: "buf (con el usuario del runner: así git, dentro del contenedor, acepta el repositorio como suyo)"
-+        run: echo "BUF=docker run --rm --user $(id -u):$(id -g) -v $PWD:/repo -w /repo bufbuild/buf:1.75.0" >> "$GITHUB_ENV"
++      - name: "buf (con el usuario del runner: así git, dentro del contenedor, acepta el repositorio como suyo; su caché, en /tmp, porque ese usuario no puede escribir en /)"
++        run: echo "BUF=docker run --rm --user $(id -u):$(id -g) -e XDG_CACHE_HOME=/tmp/buf -v $PWD:/repo -w /repo bufbuild/buf:1.75.0" >> "$GITHUB_ENV"
 +      - name: buf lint y formato
 +        run: |
 +          $BUF lint contratos

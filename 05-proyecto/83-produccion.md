@@ -937,22 +937,22 @@ jobs:
             dockerfile: infra/proxy.Dockerfile
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - uses: actions/checkout@v6
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ghcr.io/${{ github.repository_owner }}/gastos-${{ matrix.nombre }}
           tags: |
             type=semver,pattern={{version}}
             type=sha,prefix=sha-
             type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }} # no desde un workflow_dispatch en otra rama
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: ${{ matrix.contexto }}
           file: ${{ matrix.dockerfile }}
@@ -970,7 +970,7 @@ jobs:
     environment: produccion
     concurrency: produccion           # nunca dos despliegues a la vez
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       # ssh y tar del runner, sin actions de terceros: una action fijada por etiqueta (@v1) puede cambiar sin que
       # cambie la etiqueta, y recibiría la clave SSH de producción
       - name: Preparar SSH
@@ -1590,17 +1590,17 @@ Y el *job*, al final de `ci.yml`:
       VERSION: ci
       COMPOSE: docker compose -f compose.prod.yaml -f compose.ci.yaml
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
+      - uses: actions/checkout@v6
+      - uses: docker/setup-buildx-action@v4
 
       # Las mismas imágenes que publica release.yml (solo amd64 y sin subirlas); la caché es la suya
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: backend
           load: true
           tags: ghcr.io/ci/gastos-backend:ci
           cache-from: type=gha,scope=backend
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: .
           file: infra/proxy.Dockerfile
@@ -1620,7 +1620,7 @@ Y el *job*, al final de `ci.yml`:
             "from django.core.files.storage import default_storage as s; s.connection.meta.client.create_bucket(Bucket=s.bucket_name)"
           $COMPOSE exec -T web python manage.py seed --movimientos 50 --forzar  # sin DEBUG: producción de verdad
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
@@ -1639,7 +1639,7 @@ Y el *job*, al final de `ci.yml`:
         if: failure()
         run: $COMPOSE logs --no-color > compose.log
       - if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: produccion
           path: |

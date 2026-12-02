@@ -3984,7 +3984,7 @@ def test_en_la_descarga_los_titulos_y_las_propuestas_son_texto_no_markdown(casa,
     assert "<img" not in html and "<a " not in html
 ```
 
-En el *frontend*, la descarga tiene su propio `describe` en `asistente-api.spec.ts`, `AsistenteApi, la descarga en Markdown (módulo 97)`: `markdown()` pide `…/conversaciones/7/markdown/` y el archivo se llama como dice el `Content-Disposition` del servidor (`conversacion-7.md`). Y en Playwright, la opción «Descargar en Markdown» del menú de una conversación se prueba al final del E2E `buscar y renombrar una carpeta (ejercicios del 97), y descargar en Markdown` (§11.7): el navegador recibe un `conversacion-N.md`.
+En el *frontend*, la descarga tiene su propio `describe` en `asistente-api.spec.ts`, `AsistenteApi, la descarga en Markdown (módulo 97)`: `markdown()` pide `…/conversaciones/7/markdown/` y el archivo se llama como dice el `Content-Disposition` del servidor (`conversacion-7.md`). Y en Playwright, la opción «Descargar en Markdown» del menú de una conversación se prueba en su propio E2E, `descargar una conversación en Markdown` (§11.7): el navegador recibe el `conversacion-N.md` de la conversación abierta.
 
 ---
 
@@ -5207,7 +5207,7 @@ test('detener una respuesta a medias', async ({ page }) => {
 });
 ```
 
-La descarga en Markdown (§8.1) tiene su propio test en el mismo archivo: una pregunta, el menú de la conversación y el archivo que llega, con la pregunta y su respuesta dentro (`readFileSync`, con `import { readFileSync } from 'node:fs';` arriba del todo). Buscar y renombrar una carpeta, los ejercicios 1 y 2, va en otro test, con los ejercicios:
+La descarga en Markdown (§8.1) tiene su propio test en el mismo archivo: una pregunta, el menú de esa conversación (la fila marcada con `aria-current`: el LLM falso titula todas «Gastos del mes», y la base de los E2E es compartida) y el archivo que llega, el `conversacion-N.md` de la URL, con la pregunta y su respuesta dentro (`readFileSync`, con `import { readFileSync } from 'node:fs';` arriba del todo). Buscar y renombrar una carpeta, los ejercicios 1 y 2, va en otro test, con los ejercicios:
 
 ```typescript
 // frontend/e2e/asistente.spec.ts (extracto)
@@ -5215,13 +5215,18 @@ test('descargar una conversación en Markdown', async ({ page }) => {
   await abrirAsistente(page);
   await preguntar(page, '¿Cuánto llevamos gastado este mes?');
   await expect(page.getByRole('heading', { name: 'Gastos del mes' })).toBeVisible();
-  const lista = page.getByRole('navigation', { name: 'Conversaciones' });
+  await expect(page).toHaveURL(/\/asistente\?conversacion=\d+$/);
+  const id = new URL(page.url()).searchParams.get('conversacion');
+  // la fila de ESTA conversación (aria-current): otros tests dejan más con el mismo título en la base compartida
+  const fila = page
+    .getByRole('navigation', { name: 'Conversaciones' })
+    .locator('div', { has: page.locator('a[aria-current="page"]') });
 
-  await lista.getByRole('button', { name: 'Opciones de Gastos del mes' }).first().click();
+  await fila.getByRole('button', { name: 'Opciones de Gastos del mes' }).click();
   const descarga = page.waitForEvent('download');
   await page.getByRole('menuitem', { name: 'Descargar en Markdown' }).click();
   const archivo = await descarga;
-  expect(archivo.suggestedFilename()).toMatch(/^conversacion-\d+\.md$/);
+  expect(archivo.suggestedFilename()).toBe(`conversacion-${id}.md`);
   const texto = readFileSync(await archivo.path(), 'utf-8');
   expect(texto).toContain('¿Cuánto llevamos gastado este mes?'); // la pregunta, y debajo su respuesta
   expect(texto).toMatch(/gastasteis [\d.,]+ €/);

@@ -2430,7 +2430,7 @@ Los dos *jobs* que usan Kafka (el del *backend* y el de estadísticas) no usan u
 diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
 --- a/.github/workflows/ci.yml
 +++ b/.github/workflows/ci.yml
-@@ -74,7 +74,16 @@ jobs:
+@@ -74,7 +74,17 @@ jobs:
        - name: Migraciones al día
          run: uv run python manage.py makemigrations --check --dry-run
  
@@ -2438,6 +2438,7 @@ diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
 +      - name: Kafka con SASL_SSL (módulo 121) — la CA y las contraseñas de desarrollo, el broker de compose.eventos.yaml, sus usuarios y ACLs
 +        working-directory: .
 +        run: |
++          sudo sed -i -E 's/^(::1\s+)localhost(\s+|$)/\1/' /etc/hosts # localhost = 127.0.0.1, donde publica el broker (si no, librdkafka prueba antes ::1)
 +          uv run infra/ca/crear.py desarrollo
 +          uv run infra/kafka/aprovisionar.py desarrollo
 +          docker compose -f compose.eventos.yaml up -d --wait kafka
@@ -2465,9 +2466,9 @@ diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
 -        image: apache/kafka:4.3.2
 -        ports: ["9092:9092"]
      steps:
-       - uses: actions/checkout@v4
-       - uses: astral-sh/setup-uv@v6
-@@ -181,14 +187,16 @@ jobs:
+       - uses: actions/checkout@v6
+       - uses: astral-sh/setup-uv@v7
+@@ -181,14 +187,17 @@ jobs:
            DATABASE_URL: postgresql+psycopg://nadie:nada@localhost:1/no_existe # si alguno la tocara, fallaría
            KAFKA_BOOTSTRAP_SERVERS: localhost:1
          run: uv run pytest tests/domain tests/application tests/fakes
@@ -2481,6 +2482,7 @@ diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
 -          done
 -          exit 1
 -      - name: Tests de infraestructura (también los de Kafka y, módulo 119, la verificación del contrato de Pact)
++          sudo sed -i -E 's/^(::1\s+)localhost(\s+|$)/\1/' /etc/hosts # localhost = 127.0.0.1, donde publica el broker (si no, librdkafka prueba antes ::1)
 +          uv run infra/ca/crear.py desarrollo
 +          uv run infra/kafka/aprovisionar.py desarrollo
 +          docker compose -f compose.eventos.yaml up -d --wait kafka
@@ -2772,7 +2774,8 @@ def test_con_una_contrasena_mala_no_se_entra(usuario_kafka):
     config = usuario_kafka("relay", **{"sasl.password": "no-es-la-buena-no-es-la-buena"})
     errores = errores_al_conectar(config)
     assert KafkaError._AUTHENTICATION in codigos(errores)
-    assert "invalid credentials with SASL mechanism SCRAM-SHA-512" in errores[0].str()
+    # en cualquiera: el primero puede ser el de ::1 (localhost en IPv6, sin broker) antes de probar 127.0.0.1
+    assert any("invalid credentials with SASL mechanism SCRAM-SHA-512" in e.str() for e in errores)
 
 
 def test_un_usuario_que_no_existe_no_entra(kafka):
@@ -2863,7 +2866,8 @@ def test_el_cliente_comprueba_el_nombre_del_certificado(servidor_tls, settings, 
     assert bool(handshakes) is se_fia
     if not se_fia:
         assert KafkaError._SSL in codigos(errores)
-        assert "certificate verify failed" in errores[0].str()  # el nombre no casa: lo mismo que una CA ajena
+        # el nombre no casa: lo mismo que una CA ajena (en cualquiera de los errores: el primero puede ser el de ::1)
+        assert any("certificate verify failed" in e.str() for e in errores)
 
 
 # ── Autorización: cada usuario, lo suyo ──

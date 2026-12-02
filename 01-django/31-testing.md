@@ -726,6 +726,8 @@ uv run pytest -n auto              # en paralelo con pytest-xdist
 uv run pytest -k prestar -x --lf   # solo los que coinciden, para al primer fallo, los que fallaron la última vez
 ```
 
+Con `-n auto`, cada proceso tiene **su propia base de test** (`test_biblioteca_gw0`, `test_biblioteca_gw1`…), así que los tests no se pisan los datos. Lo que **no** es de una base sino de todo el servidor de PostgreSQL (los roles, la configuración de un rol) sí se comparte: si una migración lo crea, varios procesos pueden intentarlo a la vez. Lo verás en el módulo 101.
+
 ```toml
 [tool.coverage.run]
 source = ["."]

@@ -1659,7 +1659,7 @@ El `ci.yml` del módulo 66 ya tiene los *jobs* `backend` (con `--cov-fail-under=
           POSTGRES_PASSWORD: gastos
         ports: ["5432:5432"]
         options: >-
-          --health-cmd "pg_isready -U gastos" --health-interval 5s --health-timeout 5s --health-retries 10
+          --health-cmd "pg_isready -U gastos -d gastos_e2e" --health-interval 5s --health-timeout 5s --health-retries 10
       redis:                                   # backend de resultados de Celery (el chord de importaciones)
         image: redis:7-alpine
         ports: ["6379:6379"]
@@ -1671,12 +1671,12 @@ El `ci.yml` del módulo 66 ya tiene los *jobs* `backend` (con `--cov-fail-under=
       CELERY_RESULT_BACKEND: redis://localhost:6379/0
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Sistema (Tesseract para el OCR real)
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-spa
 
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
           cache-dependency-glob: backend/uv.lock
@@ -1689,7 +1689,7 @@ El `ci.yml` del módulo 66 ya tiene los *jobs* `backend` (con `--cov-fail-under=
           uv sync --locked
           uv run python manage.py migrate --noinput
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
@@ -1707,7 +1707,7 @@ El `ci.yml` del módulo 66 ya tiene los *jobs* `backend` (con `--cov-fail-under=
 
       - name: Informe y trazas si algo falla
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: playwright-report
           path: |
@@ -1734,8 +1734,8 @@ Las reglas de dependencia del módulo 80 (*features*, `core` y `shared`, comprob
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm

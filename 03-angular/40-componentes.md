@@ -184,6 +184,8 @@ cd frontend
 ng serve --host 0.0.0.0                      # http://localhost:4200, recarga en caliente
 ```
 
+> 💡 La primera vez que usas `ng` en una máquina, pregunta si quieres compartir datos de uso con Google. Si respondes dentro de un proyecto, `ng` guarda la respuesta en `angular.json` (`"analytics": false`) y, de paso, lo reescribe con su propio formato: el `prettier --check` del CI fallará en ese archivo. Pasa `npx prettier --write angular.json`, o evita la pregunta: `ng analytics disable --global` una vez en tu máquina, o la variable de entorno `NG_CLI_ANALYTICS=false` (el Dev Container de Gastos, módulo 71, ya la trae).
+
 ```
 frontend/
 ├── angular.json            # configuración del CLI (build, serve, test, budgets…)

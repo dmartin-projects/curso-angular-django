@@ -556,6 +556,44 @@ class Migration(migrations.Migration):
 
 - **La dependencia de `finanzas`** es la *migration* que deja cada comercio con su hogar (la RLS de `finanzas_comercio` filtra por `hogar_id`). `0005_comercio_unico_por_hogar` es su nombre en este repositorio; el número cambia según el repositorio (la tabla del módulo 72, §9): en el de soluciones es la `0008`, y si empezaste de cero, el `hogar` ya va en la `0001`.
 - **El rol, si no existe**: los roles son del servidor (del *clúster*), no de la base de datos. La base de datos de los tests es otra, pero el rol es el mismo: un `CREATE ROLE` a secas fallaría la segunda vez.
+
+> ⚠️ **Con los tests en paralelo (`pytest -n auto`, como en el CI), el `IF NOT EXISTS` no basta.** Cada proceso crea y migra **su** base de test a la vez que los demás. Dos procesos llegan a la `0005` en el mismo instante, los dos ven que el rol no existe y los dos lo crean: uno falla con `duplicate key value violates unique constraint "pg_authid_rolname_index"`, y con él todos los tests de ese proceso. En local, con los tests de uno en uno, no se ve nunca.
+>
+> Un cerrojo consultivo dentro de la migración (`pg_advisory_xact_lock`) **no lo arregla**: esos cerrojos son de cada base de datos, y cada proceso tiene la suya. El cerrojo tiene que estar en una base común a todos: la base `postgres`, que siempre existe. En el `conftest.py` de la raíz, cada proceso lo coge antes de crear su base y lo suelta cuando ya está migrada; así las bases de test se crean una detrás de otra y los tests corren en paralelo como siempre:
+>
+> <details>
+> <summary><code>conftest.py</code> (la parte del cerrojo)</summary>
+>
+> ```python
+> # Con pytest -n cada proceso crea y migra SU base de test a la vez que los demás. Las migraciones del asistente crean el
+> # rol del text-to-SQL, y un rol es del SERVIDOR: dos procesos lo crearían a la vez y uno fallaría. Un cerrojo de
+> # PostgreSQL los pone en fila. Va en la base `postgres`, la misma para todos: los cerrojos consultivos son de cada base
+> _CERROJO_DE_LAS_BASES_DE_TEST = 734_101
+> _cerrojo: list[psycopg.Connection] = []
+>
+>
+> @pytest.fixture(scope="session")
+> def django_db_modify_db_settings(django_db_modify_db_settings_parallel_suffix):
+>     """Antes de crear la base de test de este proceso: coger el cerrojo (solo con pytest -n)."""
+>     if os.environ.get("PYTEST_XDIST_WORKER"):
+>         bd = settings.DATABASES["default"]
+>         conexion = psycopg.connect(
+>             host=bd.get("HOST") or None, port=bd.get("PORT") or None, user=bd.get("USER"),
+>             password=bd.get("PASSWORD"), dbname="postgres", autocommit=True,
+>         )
+>         conexion.execute("SELECT pg_advisory_lock(%s)", [_CERROJO_DE_LAS_BASES_DE_TEST])
+>         _cerrojo.append(conexion)
+>
+>
+> @pytest.fixture(scope="session")
+> def django_db_setup(django_db_setup):
+>     """Con la base de test ya creada y migrada: soltar el cerrojo para el siguiente proceso."""
+>     while _cerrojo:
+>         _cerrojo.pop().close()  # al cerrar la conexión, PostgreSQL suelta el cerrojo
+> ```
+> </details>
+>
+> Los dos *fixtures* tienen el nombre de los de pytest-django y los sustituyen: `django_db_modify_db_settings` corre justo antes de crear la base y `django_db_setup` justo después (pide al original, así que corre cuando ya ha terminado).
 - **Sin *login***: una contraseña no va en una migración (quedaría en el repositorio y en cada base de datos). El *login* lo da un comando, abajo.
 - **Un esquema propio, `asistente_sql`**, con las vistas del §5 y la tabla del contexto del §4.2. Y es el `search_path` del rol: para él, `movimientos` es `asistente_sql.movimientos`, y lo de `public` hay que escribirlo entero (`public.finanzas_movimiento`, que es lo que intenta un ataque del §7).
 - **`CONECTAR`, en su propia constante**, porque `rehacer_rol_sql` (§9) la vuelve a ejecutar tal cual: en producción, `estadisticas-bd` (módulo 85) quita el `CONNECT` a `PUBLIC` en la base de datos de Django, y sin este `GRANT` el rol no podría ni conectarse.

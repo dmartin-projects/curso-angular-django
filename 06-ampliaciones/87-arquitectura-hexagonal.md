@@ -6874,8 +6874,8 @@ diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
 +      DJANGO_SECRET_KEY: ci-no-es-secreto
 +      DATABASE_URL: postgres://nadie:nada@localhost:1/no_existe # si un test de dominio tocara la BD, fallaría
 +    steps:
-+      - uses: actions/checkout@v4
-+      - uses: astral-sh/setup-uv@v6
++      - uses: actions/checkout@v6
++      - uses: astral-sh/setup-uv@v7
 +        with:
 +          enable-cache: true
 +          cache-dependency-glob: backend/uv.lock

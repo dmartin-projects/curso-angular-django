@@ -7171,7 +7171,7 @@ diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
 +        run: git diff --exit-code -- ../contratos/pacts
 +
 +      - name: El contrato, como artefacto (lo verifica el job de estadísticas, y se puede descargar)
-+        uses: actions/upload-artifact@v4
++        uses: actions/upload-artifact@v6
 +        with:
 +          name: pacts
 +          path: contratos/pacts/

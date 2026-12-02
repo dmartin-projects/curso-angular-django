@@ -1571,16 +1571,16 @@ diff --git a/.github/workflows/staging.yml b/.github/workflows/staging.yml
        BUCKET: ${{ vars.AWS_BUCKET_DESPLIEGUES }}
 +      ECR_LAMBDA: ${{ vars.AWS_ECR_LAMBDA }}
      steps:
-       - uses: actions/checkout@v4
+       - uses: actions/checkout@v6
          with:
 @@ -77,11 +78,25 @@ jobs:
          with:
            role-to-assume: ${{ vars.AWS_ROL_DESPLIEGUE }} # terraform output github
            aws-region: ${{ vars.AWS_REGION }}
 +      - uses: aws-actions/amazon-ecr-login@v2
-+      - uses: docker/setup-buildx-action@v3
++      - uses: docker/setup-buildx-action@v4
 +      # Módulo 86b: la imagen de la Lambda de los tickets, a ECR (Lambda no lee de GHCR). La misma para producción
-+      - uses: docker/build-push-action@v6
++      - uses: docker/build-push-action@v7
 +        with:
 +          context: backend
 +          target: lambda
@@ -1621,8 +1621,8 @@ diff --git a/.github/workflows/produccion.yml b/.github/workflows/produccion.yml
        BUCKET: ${{ vars.AWS_BUCKET_DESPLIEGUES }}
 +      ECR_LAMBDA: ${{ vars.AWS_ECR_LAMBDA }}
      steps:
-       - uses: actions/checkout@v4
-       - uses: aws-actions/configure-aws-credentials@v4
+       - uses: actions/checkout@v6
+       - uses: aws-actions/configure-aws-credentials@v5
 @@ -60,7 +62,9 @@ jobs:
        - name: Desplegar
          env:

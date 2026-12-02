@@ -244,6 +244,7 @@ volumes:
   "workspaceFolder": "/workspace",
   "shutdownAction": "stopCompose",
   "remoteUser": "dev",
+  "remoteEnv": { "NG_CLI_ANALYTICS": "false" }, // sin la pregunta de los datos de uso de ng (reescribiría angular.json)
   // la primera vez (y cada vez que reconstruyes): las dependencias de backend y frontend, las que ya existan (al
   // empezar el proyecto, ninguna: `uv init` y `ng new` se lanzan dentro). Los volúmenes nacen de root: primero, que
   // sean de dev
@@ -300,6 +301,7 @@ Qué hace cada línea (el desglose largo está en el módulo 00, «Los tres arch
 | `"service"`, `"runServices"` | En qué servicio entra VS Code (`dev`) y cuáles arranca (los cinco del `compose.yaml`, y `dev`) |
 | `"workspaceFolder"`, `"remoteUser"`, `"shutdownAction"` | Abre `/workspace` como el usuario `dev` y, al cerrar VS Code, para los *containers* |
 | `"postCreateCommand"` | Al crear el contenedor: los *volumes* pasan a ser de `dev`, y `uv sync` y `npm ci` si ya existen `backend/uv.lock` y `frontend/package-lock.json` (hoy no: los creas tú) |
+| `"remoteEnv"` | Variables para tus terminales de VS Code: `NG_CLI_ANALYTICS=false` evita que `ng` pregunte por los datos de uso y reescriba `angular.json` con otro formato (módulo 40) |
 | `"customizations"` | Las extensiones dentro del contenedor, dónde están el Python y los tests, y dos ajustes del editor |
 
 Las extensiones se instalan solas dentro del contenedor la primera vez que lo abres; en el Mac no hacen falta. Para escribir código:

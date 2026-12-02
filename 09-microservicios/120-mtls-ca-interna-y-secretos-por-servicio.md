@@ -4983,7 +4983,7 @@ index 77e955d..6936546 100644
 +            contexto: maquetador
      runs-on: ubuntu-latest
      steps:
-       - uses: actions/checkout@v4
+       - uses: actions/checkout@v6
 ```
 
 ```diff

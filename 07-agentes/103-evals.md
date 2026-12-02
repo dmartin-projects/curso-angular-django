@@ -1003,8 +1003,8 @@ jobs:
       PAUSA: "35" # segundos entre llamadas: los tokens por minuto de la capa gratuita
       EVALS_EN_VIVO: "1" # el texto de cada respuesta cambia de una ejecución a otra: solo la puerta
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
           cache-dependency-glob: backend/uv.lock

@@ -2963,14 +2963,14 @@ jobs:
     environment: preview
     steps:
       # Sin checkout: en un directorio vacío no hay .npmrc ni package.json del PR que cambien qué ejecuta npx
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
       - name: vercel pull (las variables "sensitive", como ORIGEN_SECRETO, no las devuelve)
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: npx --yes "$VERCEL_CLI" pull --yes --environment=preview --token="$VERCEL_TOKEN"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: vercel-proyecto
           path: .vercel
@@ -2981,13 +2981,13 @@ jobs:
     needs: preparar
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: vercel-proyecto
           path: .vercel
@@ -2995,7 +2995,7 @@ jobs:
         run: |
           npx --yes "$VERCEL_CLI" build
           node infra/csp.mjs .vercel/output # la CSP, con los hashes de ESTE index.html (autoCsp)
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: vercel-salida
           path: |
@@ -3014,10 +3014,10 @@ jobs:
       contents: read
       pull-requests: write # para comentar el enlace
     steps:
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: vercel-salida
           path: .vercel
@@ -3080,11 +3080,11 @@ jobs:
             contexto: estadisticas
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           ref: ${{ github.event.workflow_run.head_sha }} # el commit que pasó el CI, no el último de main
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -3094,7 +3094,7 @@ jobs:
         env:
           SHA: ${{ github.event.workflow_run.head_sha }}
         run: echo "version=sha-${SHA::7}" >> "$GITHUB_OUTPUT"
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: ${{ matrix.contexto }}
           platforms: linux/amd64 # la EC2 (m7i-flex) es x86_64
@@ -3114,7 +3114,7 @@ jobs:
       AWS_REGION: ${{ vars.AWS_REGION }}
       BUCKET: ${{ vars.AWS_BUCKET_DESPLIEGUES }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
       - name: Etiqueta del commit
@@ -3124,7 +3124,7 @@ jobs:
         run: |
           [[ $SHA =~ ^[0-9a-f]{40}$ ]] || { echo "::error::SHA no válido: $SHA"; exit 1; }
           echo "version=sha-${SHA::7}" >> "$GITHUB_OUTPUT"
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v5
         with:
           role-to-assume: ${{ vars.AWS_ROL_DESPLIEGUE }} # terraform output github
           aws-region: ${{ vars.AWS_REGION }}
@@ -3146,10 +3146,10 @@ jobs:
       VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
@@ -3158,6 +3158,9 @@ jobs:
 ```
 
 - **`workflow_run`**: se dispara cuando **termina** el *workflow* CI en `main`, y el `if` exige que haya terminado bien. Todo usa `head_sha` (el *commit* que pasó el CI), no "lo último de `main`", que podría ser otro.
+
+> 💡 Hasta que completes «La primera vez» (§13), este *workflow* arranca después de cada CI en verde y **falla en el paso de AWS**: aún no existen ni el rol ni la máquina. Es lo esperado. Si te molesta verlo en rojo, desactívalo en *Actions → Staging → Disable workflow* y vuelve a activarlo al terminar el §13.
+
 - **Las *images*, con la etiqueta del *commit*** (`sha-1a2b3c4`): son las que producción reutilizará. Solo `linux/amd64`: la EC2 es Intel.
 - **Tres *jobs* en orden**: *images* → *backend* → *frontend* (cuando su API ya responde). `concurrency: staging`: nunca dos a la vez.
 - **`id-token: write` y `configure-aws-credentials`**: el *job* pide a GitHub su *token* OIDC y AWS lo cambia por credenciales de una hora del rol `gastos-despliegue` (§9, `github.tf`). En GitHub no hay ni una clave de AWS: `AWS_ROL_DESPLIEGUE` y `AWS_BUCKET_DESPLIEGUES` son **variables** (`vars.`), no secretos, porque no dan acceso a nada sin el *token* OIDC del *environment*.
@@ -3258,8 +3261,8 @@ jobs:
       packages: write # el único job que publica: los que despliegan no pueden tocar las imágenes
     runs-on: ubuntu-latest
     steps:
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -3290,8 +3293,8 @@ jobs:
       AWS_REGION: ${{ vars.AWS_REGION }}
       BUCKET: ${{ vars.AWS_BUCKET_DESPLIEGUES }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: actions/checkout@v6
+      - uses: aws-actions/configure-aws-credentials@v5
         with:
           role-to-assume: ${{ vars.AWS_ROL_DESPLIEGUE }}
           aws-region: ${{ vars.AWS_REGION }}
@@ -3311,8 +3314,8 @@ jobs:
       VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
@@ -3341,8 +3344,8 @@ jobs:
   infra: # módulo 86: Terraform, scripts, secretos cifrados y la configuración de Vercel
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: hashicorp/setup-terraform@v3
+      - uses: actions/checkout@v6
+      - uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: 1.17.0
       - name: Terraform (formato, validez y tests con providers simulados, sin credenciales ni estado)
@@ -3365,7 +3368,7 @@ jobs:
             [ -f "$f" ] || continue                          # aún sin crear: nada que comprobar
             sops filestatus "$f" | grep -q '"encrypted":true' || { echo "::error file=$f::¡$f está EN CLARO!"; exit 1; }
           done
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
       - name: vercel.json (lo compila la CLI de Vercel, sin cuenta)
@@ -4197,7 +4200,7 @@ output "vercel_bypass" {
           npx playwright test -c playwright.despliegue.config.ts
       - name: Informe si la prueba de humo falla
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: humo-staging
           path: frontend/test-results/

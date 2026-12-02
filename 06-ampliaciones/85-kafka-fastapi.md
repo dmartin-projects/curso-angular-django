@@ -386,6 +386,10 @@ docker compose -f compose.yaml -f compose.eventos.yaml up -d
 docker compose -f compose.yaml -f compose.eventos.yaml -f compose.observabilidad.yaml up -d
 ```
 
+- **Solo `127.0.0.1`** en el puerto publicado (`127.0.0.1:9092:9092`): el *broker* no se ve desde la red de tu casa. Ten en cuenta que `localhost` no siempre es `127.0.0.1`.
+
+> ⚠️ **`localhost` puede ser IPv6.** En muchos Linux (los servidores de GitHub Actions, por ejemplo), `localhost` se resuelve primero como `::1`, la dirección IPv6, y después como `127.0.0.1`. Si el servicio solo escucha en `127.0.0.1`, el primer intento recibe `Connection refused` desde `[::1]:9092`. Parece que Kafka está caído, pero no: el cliente reintenta con la otra dirección, y si su plazo es corto (una consulta con `timeout=10` mientras espera entre reintentos), el test falla antes. Pasa igual con PostgreSQL, Redis o cualquier servicio publicado así. Hay tres salidas: conectar a `127.0.0.1` en lugar de `localhost` (con TLS, el certificado tiene que incluir esa IP; el de desarrollo del módulo 120 la incluye); publicar el puerto también en `[::1]`; o, en una máquina que solo hace eso, como el CI, hacer que `localhost` sea solo `127.0.0.1` en `/etc/hosts` (es lo que hace el CI desde el módulo 121). Y en los tests que esperan un error concreto, no mires solo el primero: puede ser el de `::1`.
+
 - **Dos puertas (*listeners*)**. Un cliente se conecta a cualquier dirección del *broker* y este le contesta "habla conmigo en *esta* dirección" (la **anunciada**). Para tu Mac y para `dev` (por su reenvío), `localhost:9092`; para otro *container*, `kafka:19092`. Con una sola, o funciona por `localhost` o por la red de Docker, no por los dos.
 - **`KAFKA_AUTO_CREATE_TOPICS_ENABLE=false`**: con la creación automática, el primer *producer* que escribe en un nombre mal escrito crea un topic nuevo con 1 *partition* y *retention* de 7 días, y nadie se entera. Los topics los crea `manage.py crear_topics` con su configuración (§5).
 - **Memoria**: la JVM con 512 MB fijos (`-Xms` = `-Xmx`, así no crece ni encoge). Kafka usa poca *heap*; lo que le da velocidad es la *cache* de disco del sistema operativo (*page cache*).

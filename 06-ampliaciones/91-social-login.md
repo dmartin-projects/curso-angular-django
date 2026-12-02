@@ -6730,7 +6730,7 @@ Y el recorrido en un navegador: una cuenta creada con Google (sin contraseña) d
 diff --git a/frontend/e2e/social.spec.ts b/frontend/e2e/social.spec.ts
 --- a/frontend/e2e/social.spec.ts
 +++ b/frontend/e2e/social.spec.ts
-@@ -94,2 +94,33 @@ test('Apple vuelve con un POST (form_post) y la sesión se abre igual', async ({
+@@ -94,2 +94,32 @@ test('Apple vuelve con un POST (form_post) y la sesión se abre igual', async ({
    await expect(page.getByText('x7k2@privaterelay.appleid.com')).toBeVisible();
  });
 +
@@ -6743,10 +6743,9 @@ diff --git a/frontend/e2e/social.spec.ts b/frontend/e2e/social.spec.ts
 +  });
 +  await expect(page).toHaveURL(/\/hogares/);
 +
-+  let vuelta: URL | undefined;
-+  await page.route('http://127.0.0.1:53682/**', (r) => {
-+    vuelta = new URL(r.request().url());
-+    return r.fulfill({ body: 'Listo. Vuelve a la terminal.' });
++  let vuelta: URL | undefined; // la redirección del consentimiento: del evento request, como en oauth.spec.ts
++  page.on('request', (r) => {
++    if (r.url().startsWith('http://127.0.0.1:53682/callback')) vuelta = new URL(r.url());
 +  });
 +  const params = new URLSearchParams({
 +    response_type: 'code',
